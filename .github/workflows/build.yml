@@ -1,0 +1,242 @@
+name: Build DayMark for Windows 11
+
+on:
+  push:
+    branches: [ main, master ]
+  workflow_dispatch:
+
+jobs:
+  build-windows:
+    runs-on: windows-latest
+    steps:
+      - name: Загрузка файлов проекта
+        uses: actions/checkout@v4
+
+      - name: Подготовка Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Подготовка Rust
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Создание структуры Windows-оболочки (Tauri)
+        shell: bash
+        run: |
+          mkdir -p dist src-tauri/src src-tauri/capabilities
+
+          if [ -f index.html ]; then
+            cp index.html dist/index.html
+          elif [ -f daymark-tracker.html ]; then
+            cp daymark-tracker.html dist/index.html
+          else
+            echo "ERROR: Файл index.html не найден в корне репозитория"
+            exit 1
+          fi
+
+          cat << 'EOF' > src-tauri/Cargo.toml
+          [package]
+          name = "daymark"
+          version = "1.0.0"
+          description = "DayMark — Календарь закрытых дней"
+          authors = ["DayMark"]
+          edition = "2021"
+
+          [build-dependencies]
+          tauri-build = { version = "2", features = [] }
+
+          [dependencies]
+          tauri = { version = "2", features = [] }
+          serde = { version = "1", features = ["derive"] }
+          serde_json = "1"
+          EOF
+
+          cat << 'EOF' > src-tauri/build.rs
+          fn main() {
+              tauri_build::build()
+          }
+          EOF
+
+          cat << 'EOF' > src-tauri/tauri.conf.json
+          {
+            "$schema": "https://schema.tauri.app/config/2",
+            "productName": "DayMark",
+            "version": "1.0.0",
+            "identifier": "com.daymark.app",
+            "build": {
+              "frontendDist": "../dist"
+            },
+            "app": {
+              "withGlobalTauri": true,
+              "windows": [
+                {
+                  "label": "main",
+                  "title": "DayMark — Календарь задач и ачивок",
+                  "width": 1240,
+                  "height": 840,
+                  "minWidth": 420,
+                  "minHeight": 600,
+                  "resizable": true,
+                  "center": true
+                }
+              ],
+              "security": {
+                "csp": null
+              }
+            },
+            "bundle": {
+              "active": true,
+              "targets": ["nsis"],
+              "icon": [
+                "icons/32x32.png",
+                "icons/128x128.png",
+                "icons/128x128@2x.png",
+                "icons/icon.ico"
+              ]
+            }
+          }
+          EOF
+
+          cat << 'EOF' > src-tauri/capabilities/default.json
+          {
+            "$schema": "../gen/schemas/desktop-schema.json",
+            "identifier": "default",
+            "description": "Default capability for DayMark",
+            "windows": ["main"],
+            "permissions": [
+              "core:default"
+            ]
+          }
+          EOF
+
+          cat << 'EOF' > src-tauri/src/main.rs
+          #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
+
+          use std::fs;
+          use std::path::PathBuf;
+          use std::process::Command;
+          use tauri::Manager;
+
+          fn data_file_path(app: &tauri::AppHandle) -> Result<PathBuf, String> {
+              let dir = app
+                  .path()
+                  .app_data_dir()
+                  .map_err(|e| format!("Не удалось определить папку данных: {}", e))?;
+              fs::create_dir_all(&dir)
+                  .map_err(|e| format!("Не удалось создать папку данных: {}", e))?;
+              Ok(dir.join("daymark-data.json"))
+          }
+
+          #[tauri::command]
+          fn get_data_path(app: tauri::AppHandle) -> Result<String, String> {
+              let path = data_file_path(&app)?;
+              Ok(path.to_string_lossy().to_string())
+          }
+
+          #[tauri::command]
+          fn load_data(app: tauri::AppHandle) -> Result<Option<String>, String> {
+              let path = data_file_path(&app)?;
+              if !path.exists() {
+                  return Ok(None);
+              }
+              let content = fs::read_to_string(&path)
+                  .map_err(|e| format!("Ошибка чтения файла данных: {}", e))?;
+              Ok(Some(content))
+          }
+
+          #[tauri::command]
+          fn save_data(app: tauri::AppHandle, data: String) -> Result<(), String> {
+              let path = data_file_path(&app)?;
+              let tmp_path = path.with_extension("json.tmp");
+              if fs::write(&tmp_path, data.as_bytes()).is_ok() {
+                  if fs::rename(&tmp_path, &path).is_ok() {
+                      return Ok(());
+                  }
+                  let _ = fs::remove_file(&tmp_path);
+              }
+              fs::write(&path, data.as_bytes())
+                  .map_err(|e| format!("Ошибка записи файла данных: {}", e))?;
+              Ok(())
+          }
+
+          #[tauri::command]
+          fn open_data_folder(app: tauri::AppHandle) -> Result<(), String> {
+              let path = data_file_path(&app)?;
+              if let Some(parent) = path.parent() {
+                  #[cfg(target_os = "windows")]
+                  {
+                      Command::new("explorer")
+                          .arg(parent)
+                          .spawn()
+                          .map_err(|e| format!("Не удалось открыть Проводник: {}", e))?;
+                  }
+              }
+              Ok(())
+          }
+
+          fn main() {
+              tauri::Builder::default()
+                  .invoke_handler(tauri::generate_handler![
+                      get_data_path,
+                      load_data,
+                      save_data,
+                      open_data_folder
+                  ])
+                  .run(tauri::generate_context!())
+                  .expect("Ошибка запуска DayMark");
+          }
+          EOF
+
+      - name: Генерация фирменной красной иконки DayMark
+        shell: powershell
+        run: |
+          Add-Type -AssemblyName System.Drawing
+          $bmp = [System.Drawing.Bitmap]::new(512, 512)
+          $g = [System.Drawing.Graphics]::FromImage($bmp)
+          $g.SmoothingMode = [System.Drawing.Drawing2D.SmoothingMode]::AntiAlias
+          $g.Clear([System.Drawing.Color]::Transparent)
+
+          $path = [System.Drawing.Drawing2D.GraphicsPath]::new()
+          $x = 16; $y = 16; $w = 480; $h = 480; $d = 224
+          $path.AddArc($x, $y, $d, $d, 180, 90)
+          $path.AddArc($x + $w - $d, $y, $d, $d, 270, 90)
+          $path.AddArc($x + $w - $d, $y + $h - $d, $d, $d, 0, 90)
+          $path.AddArc($x, $y + $h - $d, $d, $d, 90, 90)
+          $path.CloseFigure()
+
+          $brush = [System.Drawing.SolidBrush]::new([System.Drawing.Color]::FromArgb(255, 220, 38, 38))
+          $g.FillPath($brush, $path)
+
+          $pen = [System.Drawing.Pen]::new([System.Drawing.Color]::White, 56)
+          $pen.StartCap = [System.Drawing.Drawing2D.LineCap]::Round
+          $pen.EndCap = [System.Drawing.Drawing2D.LineCap]::Round
+          $pen.LineJoin = [System.Drawing.Drawing2D.LineJoin]::Round
+
+          $pts = [System.Drawing.PointF[]]@(
+            [System.Drawing.PointF]::new(144, 264),
+            [System.Drawing.PointF]::new(216, 336),
+            [System.Drawing.PointF]::new(368, 176)
+          )
+          $g.DrawLines($pen, $pts)
+
+          $outPath = Join-Path (Get-Location) "icon.png"
+          $bmp.Save($outPath, [System.Drawing.Imaging.ImageFormat]::Png)
+          $pen.Dispose()
+          $brush.Dispose()
+          $path.Dispose()
+          $g.Dispose()
+          $bmp.Dispose()
+
+      - name: Сборка установщика DayMark (.exe)
+        shell: bash
+        run: |
+          npm install --no-save @tauri-apps/cli@2
+          npx tauri icon icon.png
+          npx tauri build --bundles nsis
+
+      - name: Публикация готового установщика
+        uses: actions/upload-artifact@v4
+        with:
+          name: DayMark-Windows-Installer
+          path: src-tauri/target/release/bundle/nsis/*.exe
+          if-no-files-found: error
