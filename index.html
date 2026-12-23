@@ -1,0 +1,3955 @@
+<!DOCTYPE html>
+<html lang="ru" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#0B0E14" id="meta-theme-color" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <title>DayMark — Календарь задач и ачивок</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%23DC2626'/%3E%3Cpath d='M18 33l9 9 19-20' fill='none' stroke='%23ffffff' stroke-width='7' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E" />
+
+  <!-- 100% Offline Built-in Design System (Zero external CDN dependencies) -->
+  <style>
+    /* =====================================================================
+       1. DESIGN TOKENS (Strictly Red / Blue / Yellow + Neutral Graphite/Light)
+       ===================================================================== */
+    :root {
+      --font-sans: 'Segoe UI Variable', 'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, 'Helvetica Neue', Arial, sans-serif;
+
+      /* Light Theme */
+      --bg-page: #F8FAFC;
+      --bg-card: #FFFFFF;
+      --bg-card-hover: #F1F5F9;
+      --bg-input: #F8FAFC;
+      --bg-cell: rgba(248, 250, 252, 0.85);
+      --border: #E2E8F0;
+      --border-subtle: #F1F5F9;
+      --text-primary: #0F172A;
+      --text-secondary: #475569;
+      --text-muted: #94A3B8;
+      --track-bg: #E2E8F0;
+      --ring-offset: #FFFFFF;
+      --shadow-card: 0 1px 3px rgba(15, 23, 42, 0.05);
+      --shadow-modal: 0 24px 48px -12px rgba(15, 23, 42, 0.25);
+
+      /* Accent: Red */
+      --red-600: #DC2626;
+      --red-500: #EF4444;
+      --red-400: #F87171;
+      --red-soft-bg: #FEF2F2;
+      --red-soft-hover: #FEE2E2;
+      --red-soft-border: #FECACA;
+      --red-soft-text: #DC2626;
+      --red-track: rgba(239, 68, 68, 0.16);
+      --red-glow: 0 0 16px -4px rgba(239, 68, 68, 0.45);
+
+      /* Accent: Blue */
+      --blue-600: #2563EB;
+      --blue-500: #3B82F6;
+      --blue-400: #60A5FA;
+      --blue-soft-bg: #EFF6FF;
+      --blue-soft-border: #BFDBFE;
+      --blue-soft-text: #2563EB;
+
+      /* Accent: Yellow (High-contrast crisp yellow, zero brown tones) */
+      --yellow-500: #EAB308;
+      --yellow-400: #FACC15;
+      --yellow-300: #FDE047;
+      --yellow-soft-bg: #FEFCE8;
+      --yellow-soft-border: rgba(234, 179, 8, 0.65);
+      --yellow-soft-text: #0F172A;
+      --yellow-pill-bg: #FDE047;
+      --yellow-pill-text: #0F172A;
+      --yellow-glow: 0 0 16px -4px rgba(250, 204, 21, 0.45), inset 0 0 0 1px rgba(234, 179, 8, 0.55);
+
+      /* Neutral Pill */
+      --neutral-pill-bg: #F1F5F9;
+      --neutral-pill-border: #CBD5E1;
+      --neutral-pill-text: #475569;
+
+      --radius-sm: 8px;
+      --radius-md: 12px;
+      --radius-lg: 16px;
+    }
+
+    html.dark {
+      --bg-page: #0B0E14;
+      --bg-card: #131822;
+      --bg-card-hover: #1B2230;
+      --bg-input: #0B0E14;
+      --bg-cell: rgba(11, 14, 20, 0.72);
+      --border: #232C3D;
+      --border-subtle: #1D2534;
+      --text-primary: #F1F5F9;
+      --text-secondary: #94A3B8;
+      --text-muted: #64748B;
+      --track-bg: #1E293B;
+      --ring-offset: #131822;
+      --shadow-card: 0 2px 8px rgba(0, 0, 0, 0.25);
+      --shadow-modal: 0 24px 60px -12px rgba(0, 0, 0, 0.75);
+
+      --red-soft-bg: rgba(239, 68, 68, 0.14);
+      --red-soft-hover: rgba(239, 68, 68, 0.24);
+      --red-soft-border: rgba(239, 68, 68, 0.32);
+      --red-soft-text: #F87171;
+      --red-track: rgba(239, 68, 68, 0.2);
+
+      --blue-soft-bg: rgba(59, 130, 246, 0.15);
+      --blue-soft-border: rgba(59, 130, 246, 0.32);
+      --blue-soft-text: #60A5FA;
+
+      --yellow-soft-bg: rgba(250, 204, 21, 0.11);
+      --yellow-soft-border: rgba(250, 204, 21, 0.45);
+      --yellow-soft-text: #FDE047;
+      --yellow-pill-bg: rgba(250, 204, 21, 0.16);
+      --yellow-pill-text: #FDE047;
+      --yellow-glow: 0 0 18px -4px rgba(250, 204, 21, 0.35), inset 0 0 0 1px rgba(250, 204, 21, 0.5);
+
+      --neutral-pill-bg: rgba(51, 65, 85, 0.55);
+      --neutral-pill-border: rgba(100, 116, 139, 0.5);
+      --neutral-pill-text: #CBD5E1;
+    }
+
+    /* =====================================================================
+       2. RESET & BASE LAYOUT
+       ===================================================================== */
+    *, *::before, *::after {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      min-height: 100%;
+      overflow-x: hidden;
+    }
+
+    body {
+      font-family: var(--font-sans);
+      background-color: var(--bg-page);
+      color: var(--text-primary);
+      line-height: 1.45;
+      -webkit-font-smoothing: antialiased;
+      transition: background-color 0.22s ease, color 0.22s ease;
+    }
+
+    ::selection {
+      background: rgba(239, 68, 68, 0.28);
+    }
+
+    button, input, select, textarea {
+      font-family: inherit;
+      color: inherit;
+    }
+
+    button {
+      cursor: pointer;
+      border: none;
+      background: transparent;
+      padding: 0;
+    }
+
+    svg {
+      display: block;
+      flex-shrink: 0;
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    /* Scrollbars */
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: rgba(148, 163, 184, 0.28); border-radius: 999px; }
+    ::-webkit-scrollbar-thumb:hover { background: rgba(148, 163, 184, 0.48); }
+
+    /* Animations */
+    .check-pop { animation: checkPop 0.24s cubic-bezier(0.34, 1.56, 0.64, 1); }
+    @keyframes checkPop {
+      0% { transform: scale(0.75); }
+      50% { transform: scale(1.16); }
+      100% { transform: scale(1); }
+    }
+
+    .badge-pop { animation: badgePop 0.3s cubic-bezier(0.34, 1.56, 0.64, 1); }
+    @keyframes badgePop {
+      0% { opacity: 0; transform: scale(0.86) translateY(4px); }
+      100% { opacity: 1; transform: scale(1) translateY(0); }
+    }
+
+    @keyframes pulseDot {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.35; }
+    }
+    .animate-pulse { animation: pulseDot 1.2s ease-in-out infinite; }
+
+    #confetti-canvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 200;
+    }
+
+    /* =====================================================================
+       3. APP SHELL & HEADER
+       ===================================================================== */
+    .app-container {
+      max-width: 1280px;
+      margin: 0 auto;
+      padding: calc(16px + env(safe-area-inset-top, 0px)) 14px calc(24px + env(safe-area-inset-bottom, 0px));
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .app-header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding-bottom: 18px;
+      margin-bottom: 18px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .brand-icon {
+      width: 38px;
+      height: 38px;
+      border-radius: var(--radius-md);
+      background: var(--red-600);
+      color: #FFFFFF;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: var(--red-glow);
+    }
+
+    .brand-title {
+      margin: 0;
+      font-size: 19px;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      line-height: 1.1;
+    }
+
+    .brand-sub {
+      margin: 3px 0 0;
+      font-size: 12px;
+      color: var(--text-secondary);
+    }
+
+    .header-stats {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      order: 3;
+      width: 100%;
+      justify-content: space-between;
+    }
+
+    .stat-pill {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      padding: 7px 12px;
+      border-radius: var(--radius-md);
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      font-size: 13px;
+      flex: 1;
+      justify-content: center;
+    }
+
+    .stat-label { color: var(--text-secondary); }
+    .stat-val { font-weight: 700; color: var(--text-primary); }
+    .stat-val-yellow {
+      font-weight: 700;
+      color: var(--yellow-400);
+    }
+    html:not(.dark) .stat-val-yellow {
+      color: var(--text-primary);
+      background: var(--yellow-pill-bg);
+      padding: 1px 6px;
+      border-radius: 6px;
+    }
+
+    .header-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      order: 2;
+    }
+
+    .info-chip {
+      display: none;
+      align-items: center;
+      gap: 6px;
+      padding: 7px 11px;
+      border-radius: var(--radius-md);
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      font-size: 12px;
+      color: var(--text-secondary);
+      transition: background 0.15s ease, border-color 0.15s ease;
+    }
+
+    button.info-chip:hover {
+      background: var(--bg-card-hover);
+      border-color: var(--blue-500);
+      color: var(--text-primary);
+    }
+
+    .tz-text {
+      max-width: 150px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .status-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--text-muted);
+      flex-shrink: 0;
+    }
+    .status-dot.blue { background: var(--blue-500); }
+    .status-dot.yellow { background: var(--yellow-400); }
+    .status-dot.red { background: var(--red-500); }
+
+    .icon-btn {
+      width: 38px;
+      height: 38px;
+      border-radius: var(--radius-md);
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      color: var(--text-secondary);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+    }
+
+    .icon-btn:hover {
+      background: var(--bg-card-hover);
+      color: var(--text-primary);
+    }
+
+    .sun-icon { display: none; color: var(--yellow-400); }
+    .moon-icon { display: block; color: var(--blue-600); }
+    html.dark .sun-icon { display: block; }
+    html.dark .moon-icon { display: none; }
+
+    /* =====================================================================
+       4. MAIN 2-COLUMN GRID
+       ===================================================================== */
+    .main-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 18px;
+      align-items: start;
+      flex: 1;
+    }
+
+    .card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 16px;
+      box-shadow: var(--shadow-card);
+    }
+
+    /* =====================================================================
+       5. CALENDAR SECTION
+       ===================================================================== */
+    .calendar-controls {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 18px;
+    }
+
+    .cal-nav {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .nav-arrow {
+      width: 34px;
+      height: 34px;
+      border-radius: var(--radius-md);
+      border: 1px solid var(--border);
+      color: var(--text-secondary);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      transition: background 0.15s ease, color 0.15s ease;
+    }
+    .nav-arrow:hover {
+      background: var(--bg-card-hover);
+      color: var(--text-primary);
+    }
+
+    .date-selects {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .date-select {
+      background: transparent;
+      border: 1px solid transparent;
+      border-radius: var(--radius-sm);
+      padding: 5px 8px;
+      font-size: 16px;
+      font-weight: 700;
+      color: var(--text-primary);
+      cursor: pointer;
+      outline: none;
+      transition: background 0.15s ease, border-color 0.15s ease;
+    }
+    .date-select.year-select {
+      color: var(--text-secondary);
+    }
+    .date-select:hover { background: var(--bg-card-hover); }
+    .date-select:focus { border-color: var(--red-500); }
+    .date-select option {
+      background: var(--bg-card);
+      color: var(--text-primary);
+    }
+
+    .btn-today {
+      padding: 8px 14px;
+      border-radius: var(--radius-md);
+      font-size: 13px;
+      font-weight: 600;
+      background: var(--red-soft-bg);
+      color: var(--red-soft-text);
+      border: 1px solid var(--red-soft-border);
+      transition: background 0.15s ease;
+    }
+    .btn-today:hover { background: var(--red-soft-hover); }
+
+    .weekday-row {
+      display: grid;
+      grid-template-columns: repeat(7, minmax(0, 1fr));
+      gap: 6px;
+      margin-bottom: 8px;
+      text-align: center;
+    }
+
+    .weekday-cell {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text-muted);
+      padding: 4px 0;
+    }
+
+    .calendar-grid {
+      display: grid;
+      grid-template-columns: repeat(7, minmax(0, 1fr));
+      gap: 6px;
+    }
+
+    .day-cell {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: 6px;
+      min-height: 70px;
+      border-radius: var(--radius-md);
+      border: 1px solid var(--border);
+      background: var(--bg-cell);
+      text-align: left;
+      transition: background 0.15s ease, border-color 0.15s ease, opacity 0.15s ease, transform 0.12s ease;
+      user-select: none;
+      outline: none;
+    }
+
+    .day-cell:hover {
+      background: var(--bg-card-hover);
+    }
+
+    .day-cell.other-month {
+      opacity: 0.35;
+    }
+    .day-cell.other-month:hover {
+      opacity: 0.72;
+    }
+
+    .day-cell.closed-day {
+      background: var(--yellow-soft-bg);
+      border-color: var(--yellow-soft-border);
+      box-shadow: var(--yellow-glow);
+    }
+
+    .day-cell.selected-day {
+      box-shadow: 0 0 0 2px var(--ring-offset), 0 0 0 4px var(--red-500);
+      z-index: 5;
+    }
+    .day-cell.closed-day.selected-day {
+      box-shadow: var(--yellow-glow), 0 0 0 2px var(--ring-offset), 0 0 0 4px var(--red-500);
+    }
+
+    .cell-top {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 4px;
+      width: 100%;
+    }
+
+    .day-num {
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--text-primary);
+      line-height: 1.2;
+    }
+
+    .day-num.today-badge {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 24px;
+      height: 24px;
+      border-radius: 8px;
+      background: var(--red-600);
+      color: #FFFFFF;
+      font-size: 12px;
+      font-weight: 700;
+    }
+
+    .day-cell.closed-day .day-num:not(.today-badge) {
+      color: var(--yellow-soft-text);
+    }
+
+    .cell-indicators {
+      display: flex;
+      align-items: center;
+      gap: 3px;
+      padding-top: 2px;
+      flex-shrink: 0;
+    }
+
+    .cell-task-icons {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 3px;
+      margin: 4px 0;
+      width: 100%;
+    }
+
+    .mini-icon-pill {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 18px;
+      height: 18px;
+      border-radius: 6px;
+      border: 1px solid transparent;
+    }
+    .mini-icon-pill.dimmed { opacity: 0.42; }
+
+    .cell-bars {
+      width: 100%;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      margin-top: auto;
+      padding-top: 4px;
+    }
+
+    .mini-track {
+      width: 100%;
+      height: 5px;
+      border-radius: 999px;
+      background: var(--track-bg);
+      overflow: hidden;
+    }
+    .mini-track.red-track {
+      background: var(--red-track);
+    }
+
+    .mini-fill {
+      height: 100%;
+      border-radius: 999px;
+      transition: width 0.28s ease;
+    }
+    .fill-blue { background: var(--blue-500); }
+    .fill-yellow { background: var(--yellow-400); }
+    .fill-red { background: var(--red-500); }
+
+    .calendar-legend {
+      margin-top: 16px;
+      padding-top: 12px;
+      border-top: 1px solid var(--border-subtle);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+
+    .legend-items {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 14px;
+    }
+
+    .legend-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .legend-bar {
+      width: 14px;
+      height: 5px;
+      border-radius: 999px;
+      display: inline-block;
+    }
+
+    .legend-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      display: inline-block;
+    }
+
+    /* =====================================================================
+       6. RIGHT COLUMN: SELECTED DAY PANEL
+       ===================================================================== */
+    .day-header {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 16px;
+    }
+
+    .day-title-row {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .day-title {
+      margin: 0;
+      font-size: 20px;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      text-transform: capitalize;
+    }
+
+    .day-subtitle {
+      margin: 3px 0 0;
+      font-size: 13px;
+      color: var(--text-secondary);
+      text-transform: capitalize;
+    }
+
+    .pill-today {
+      padding: 2px 8px;
+      border-radius: 6px;
+      font-size: 11px;
+      font-weight: 700;
+      background: var(--red-soft-bg);
+      color: var(--red-soft-text);
+    }
+
+    .btn-panel-today {
+      padding: 3px 9px;
+      border-radius: 6px;
+      font-size: 11px;
+      font-weight: 600;
+      background: var(--bg-card-hover);
+      color: var(--text-secondary);
+      transition: color 0.15s ease;
+    }
+    .btn-panel-today:hover { color: var(--text-primary); }
+
+    .closed-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 6px 11px;
+      border-radius: var(--radius-md);
+      background: var(--yellow-pill-bg);
+      border: 1px solid var(--yellow-soft-border);
+      color: var(--yellow-pill-text);
+      font-size: 12px;
+      font-weight: 700;
+      flex-shrink: 0;
+    }
+
+    /* Dual Progress Bars */
+    .progress-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      margin-bottom: 22px;
+    }
+
+    .progress-meta {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 12px;
+      margin-bottom: 5px;
+    }
+
+    .progress-label { color: var(--text-secondary); font-weight: 500; }
+    .progress-label.red { color: var(--red-soft-text); }
+    .progress-val { font-weight: 700; color: var(--text-primary); }
+    .progress-val.red { color: var(--red-soft-text); }
+
+    .progress-track {
+      width: 100%;
+      height: 6px;
+      border-radius: 999px;
+      background: var(--track-bg);
+      overflow: hidden;
+    }
+    .progress-track.red-track { background: var(--red-track); }
+
+    .progress-fill {
+      height: 100%;
+      border-radius: 999px;
+      transition: width 0.28s ease, background-color 0.25s ease;
+    }
+
+    /* Section Headers inside Day Panel */
+    .panel-section {
+      margin-bottom: 22px;
+    }
+
+    .panel-section.bordered {
+      padding-top: 18px;
+      border-top: 1px solid var(--border);
+    }
+
+    .panel-section:last-child {
+      margin-bottom: 0;
+    }
+
+    .section-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+
+    .section-title {
+      margin: 0;
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--text-secondary);
+      display: flex;
+      align-items: center;
+      gap: 7px;
+    }
+
+    .dot-sm {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      display: inline-block;
+    }
+
+    .link-btn {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--blue-soft-text);
+      transition: opacity 0.15s ease;
+    }
+    .link-btn:hover { opacity: 0.8; }
+
+    /* Task / Habit Lists */
+    .items-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .empty-box {
+      padding: 14px;
+      border-radius: var(--radius-md);
+      background: var(--bg-input);
+      border: 1px dashed var(--border);
+      text-align: center;
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+
+    .habit-row {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 11px 13px;
+      border-radius: var(--radius-md);
+      border: 1px solid var(--border);
+      background: var(--bg-input);
+      text-align: left;
+      transition: border-color 0.15s ease, background 0.15s ease;
+    }
+    .habit-row:hover {
+      border-color: var(--blue-500);
+    }
+    .habit-row.done {
+      background: var(--yellow-soft-bg);
+      border-color: var(--yellow-soft-border);
+    }
+
+    .task-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 10px 12px;
+      border-radius: var(--radius-md);
+      border: 1px solid var(--border);
+      background: var(--bg-input);
+      transition: border-color 0.15s ease, background 0.15s ease;
+    }
+    .task-row:hover {
+      border-color: var(--red-soft-border);
+    }
+    .task-row.done {
+      background: var(--red-soft-bg);
+      border-color: var(--red-soft-border);
+    }
+
+    .checkbox-box {
+      flex-shrink: 0;
+      width: 20px;
+      height: 20px;
+      border-radius: 6px;
+      border: 2px solid var(--text-muted);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      transition: background 0.15s ease, border-color 0.15s ease;
+    }
+    .habit-row:hover .checkbox-box { border-color: var(--blue-500); }
+    .habit-row.done .checkbox-box {
+      background: var(--yellow-400);
+      border-color: var(--yellow-400);
+      color: #0F172A;
+    }
+
+    .task-row:hover .checkbox-box { border-color: var(--red-500); }
+    .task-row.done .checkbox-box {
+      background: var(--red-500);
+      border-color: var(--red-500);
+      color: #FFFFFF;
+    }
+
+    .item-content {
+      flex: 1;
+      min-width: 0;
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 7px;
+      text-align: left;
+    }
+
+    .item-text {
+      font-size: 14px;
+      font-weight: 500;
+      color: var(--text-primary);
+      word-break: break-word;
+    }
+    .item-text.done {
+      text-decoration: line-through;
+      color: var(--text-secondary);
+      font-weight: 400;
+    }
+
+    .archive-tag {
+      font-size: 10px;
+      padding: 2px 6px;
+      border-radius: 5px;
+      background: var(--bg-card-hover);
+      color: var(--text-muted);
+    }
+
+    .time-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 2px 7px;
+      border-radius: 6px;
+      font-size: 11px;
+      font-weight: 600;
+      background: var(--blue-soft-bg);
+      color: var(--blue-soft-text);
+      border: 1px solid var(--blue-soft-border);
+      flex-shrink: 0;
+    }
+
+    .task-icon-badge {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 24px;
+      height: 24px;
+      border-radius: 8px;
+      border: 1px solid transparent;
+      flex-shrink: 0;
+    }
+    .task-icon-badge.done { opacity: 0.48; }
+
+    /* Semantic Task Icon Palettes (Strictly Red / Blue / Yellow / Neutral) */
+    .tone-red {
+      background: var(--red-soft-bg);
+      border-color: var(--red-soft-border);
+      color: var(--red-500);
+    }
+    .tone-blue {
+      background: var(--blue-soft-bg);
+      border-color: var(--blue-soft-border);
+      color: var(--blue-500);
+    }
+    .tone-yellow {
+      background: var(--yellow-soft-bg);
+      border-color: var(--yellow-soft-border);
+      color: var(--yellow-500);
+    }
+    html.dark .tone-yellow {
+      color: var(--yellow-400);
+    }
+    .tone-neutral {
+      background: var(--neutral-pill-bg);
+      border-color: var(--neutral-pill-border);
+      color: var(--neutral-pill-text);
+    }
+
+    .row-actions {
+      display: flex;
+      align-items: center;
+      gap: 3px;
+      flex-shrink: 0;
+    }
+
+    .row-action-btn {
+      width: 28px;
+      height: 28px;
+      border-radius: 8px;
+      color: var(--text-muted);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      transition: background 0.15s ease, color 0.15s ease;
+    }
+    .row-action-btn.edit:hover {
+      background: var(--blue-soft-bg);
+      color: var(--blue-500);
+    }
+    .row-action-btn.del:hover {
+      background: var(--red-soft-bg);
+      color: var(--red-500);
+    }
+
+    /* Quick Add Form */
+    .add-task-form {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+
+    .input-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .text-input, .select-input, .textarea-input {
+      width: 100%;
+      background: var(--bg-input);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 10px 13px;
+      font-size: 14px;
+      color: var(--text-primary);
+      outline: none;
+      transition: border-color 0.15s ease, box-shadow 0.15s ease;
+    }
+    .text-input::placeholder, .textarea-input::placeholder {
+      color: var(--text-muted);
+    }
+    .text-input:focus, .select-input:focus {
+      border-color: var(--red-500);
+      box-shadow: 0 0 0 3px rgba(239, 68, 68, 0.18);
+    }
+    .textarea-input {
+      resize: vertical;
+      min-height: 98px;
+      line-height: 1.55;
+    }
+    .textarea-input:focus {
+      border-color: var(--blue-500);
+      box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.18);
+    }
+
+    .text-input-sm {
+      padding: 7px 10px;
+      font-size: 13px;
+      border-radius: var(--radius-sm);
+    }
+
+    .time-input {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 5px 8px;
+      font-size: 12px;
+      color: var(--text-primary);
+      outline: none;
+    }
+    .time-input:focus {
+      border-color: var(--blue-500);
+    }
+
+    .tool-btn {
+      flex-shrink: 0;
+      width: 40px;
+      height: 40px;
+      border-radius: var(--radius-md);
+      background: var(--bg-input);
+      border: 1px solid var(--border);
+      color: var(--text-secondary);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      transition: border-color 0.15s ease, color 0.15s ease, background 0.15s ease;
+    }
+    .tool-btn:hover { color: var(--text-primary); border-color: var(--text-muted); }
+    .tool-btn.active-red {
+      border-color: var(--red-500);
+      color: var(--red-500);
+      background: var(--red-soft-bg);
+    }
+    .tool-btn.active-blue {
+      border-color: var(--blue-500);
+      color: var(--blue-500);
+      background: var(--blue-soft-bg);
+    }
+
+    .btn-primary-red {
+      background: var(--red-600);
+      color: #FFFFFF;
+      border-radius: var(--radius-md);
+      font-weight: 600;
+      font-size: 14px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      padding: 10px 16px;
+      transition: background 0.15s ease, transform 0.1s ease;
+    }
+    .btn-primary-red:hover { background: var(--red-500); }
+    .btn-primary-red:active { transform: scale(0.97); }
+    .btn-primary-red.square {
+      width: 40px;
+      height: 40px;
+      padding: 0;
+      flex-shrink: 0;
+    }
+
+    .btn-secondary {
+      background: var(--bg-input);
+      color: var(--text-primary);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      font-weight: 600;
+      font-size: 13px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      padding: 10px 14px;
+      transition: background 0.15s ease, border-color 0.15s ease;
+    }
+    .btn-secondary:hover {
+      background: var(--bg-card-hover);
+      border-color: var(--blue-500);
+    }
+
+    .btn-blue {
+      background: var(--blue-600);
+      color: #FFFFFF;
+      border-radius: var(--radius-md);
+      font-weight: 600;
+      font-size: 13px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      padding: 10px 14px;
+      transition: background 0.15s ease;
+    }
+    .btn-blue:hover { background: var(--blue-500); }
+
+    .btn-sm {
+      padding: 6px 11px;
+      font-size: 12px;
+      border-radius: var(--radius-sm);
+    }
+
+    /* Sub-panels for icon / time pickers */
+    .picker-panel {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      padding: 10px 12px;
+      border-radius: var(--radius-md);
+      background: var(--bg-input);
+      border: 1px solid var(--border);
+    }
+
+    .picker-panel.blue-panel {
+      flex-direction: row;
+      align-items: center;
+      background: var(--blue-soft-bg);
+      border-color: var(--blue-soft-border);
+    }
+
+    .picker-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 12px;
+      color: var(--text-secondary);
+    }
+
+    .clear-link {
+      font-size: 12px;
+      color: var(--text-secondary);
+      padding: 2px 6px;
+      border-radius: 6px;
+    }
+    .clear-link:hover { color: var(--red-500); }
+
+    .icon-picker-grid {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .icon-choice-btn {
+      width: 34px;
+      height: 34px;
+      border-radius: 9px;
+      border: 1px solid var(--border);
+      background: var(--bg-card);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      opacity: 0.78;
+      transition: transform 0.12s ease, opacity 0.12s ease, box-shadow 0.12s ease;
+    }
+    .icon-choice-btn:hover { opacity: 1; }
+    .icon-choice-btn.selected {
+      opacity: 1;
+      transform: scale(1.06);
+      box-shadow: 0 0 0 2px var(--red-500);
+    }
+
+    /* Inline Edit Card */
+    .edit-card {
+      padding: 12px;
+      border-radius: var(--radius-md);
+      background: var(--bg-input);
+      border: 1px solid var(--blue-500);
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .edit-footer {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .time-inline {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 12px;
+      color: var(--text-secondary);
+    }
+
+    .note-status {
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--blue-soft-text);
+      opacity: 0;
+      transition: opacity 0.2s ease;
+    }
+    .note-status.visible { opacity: 1; }
+
+    /* =====================================================================
+       7. MODALS & TOAST
+       ===================================================================== */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 100;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      background: rgba(0, 0, 0, 0.68);
+      backdrop-filter: blur(4px);
+    }
+
+    .modal-dialog {
+      width: 100%;
+      max-width: 480px;
+      max-height: 90vh;
+      display: flex;
+      flex-direction: column;
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      box-shadow: var(--shadow-modal);
+      overflow: hidden;
+    }
+
+    .modal-header {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 16px 20px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .modal-title {
+      margin: 0;
+      font-size: 16px;
+      font-weight: 700;
+    }
+
+    .modal-desc {
+      margin: 4px 0 0;
+      font-size: 12px;
+      color: var(--text-secondary);
+      line-height: 1.45;
+    }
+
+    .modal-close {
+      padding: 6px;
+      border-radius: 8px;
+      color: var(--text-muted);
+    }
+    .modal-close:hover {
+      background: var(--bg-card-hover);
+      color: var(--text-primary);
+    }
+
+    .modal-body {
+      padding: 18px 20px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .modal-habits-scroll {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      max-height: 290px;
+      overflow-y: auto;
+      padding-right: 4px;
+    }
+
+    .habit-manage-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 10px 12px;
+      border-radius: var(--radius-md);
+      background: var(--bg-input);
+      border: 1px solid var(--border);
+    }
+
+    /* Tabs inside Storage & Sync Modal */
+    .tabs-bar {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+      padding: 4px;
+      border-radius: var(--radius-md);
+      background: var(--bg-input);
+      border: 1px solid var(--border);
+    }
+
+    .tab-btn {
+      padding: 8px 10px;
+      border-radius: 9px;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text-secondary);
+      transition: background 0.15s ease, color 0.15s ease;
+    }
+    .tab-btn.active {
+      background: var(--bg-card);
+      color: var(--text-primary);
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.18);
+    }
+
+    .info-box {
+      padding: 12px;
+      border-radius: var(--radius-md);
+      background: var(--bg-input);
+      border: 1px solid var(--border);
+      font-size: 12px;
+      color: var(--text-secondary);
+      line-height: 1.5;
+      word-break: break-word;
+    }
+
+    .info-box.blue-box {
+      background: var(--blue-soft-bg);
+      border-color: var(--blue-soft-border);
+      color: var(--text-primary);
+    }
+
+    .path-code {
+      display: block;
+      margin-top: 6px;
+      padding: 7px 9px;
+      border-radius: 8px;
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      font-family: Consolas, 'Courier New', monospace;
+      font-size: 11px;
+      color: var(--text-primary);
+      word-break: break-all;
+      user-select: all;
+    }
+
+    .field-group {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+
+    .field-label {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text-secondary);
+    }
+
+    .btn-row-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+
+    .file-drop-btn {
+      width: 100%;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      padding: 11px 14px;
+      border-radius: var(--radius-md);
+      border: 1px dashed var(--text-muted);
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--text-secondary);
+      cursor: pointer;
+      transition: border-color 0.15s ease, color 0.15s ease;
+    }
+    .file-drop-btn:hover {
+      border-color: var(--blue-500);
+      color: var(--text-primary);
+    }
+
+    /* Toast */
+    .toast {
+      position: fixed;
+      bottom: calc(20px + env(safe-area-inset-bottom, 0px));
+      right: 20px;
+      z-index: 250;
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      padding: 10px 16px;
+      border-radius: var(--radius-md);
+      background: #131822;
+      color: #F8FAFC;
+      border: 1px solid #232C3D;
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.35);
+      font-size: 13px;
+      font-weight: 500;
+      transform: translateY(72px);
+      opacity: 0;
+      pointer-events: none;
+      transition: transform 0.25s ease, opacity 0.25s ease;
+    }
+    .toast.show {
+      transform: translateY(0);
+      opacity: 1;
+    }
+
+    /* =====================================================================
+       8. RESPONSIVE BREAKPOINTS
+       ===================================================================== */
+    @media (min-width: 640px) {
+      .app-container { padding: 22px 24px 32px; }
+      .header-stats {
+        order: 2;
+        width: auto;
+        justify-content: center;
+      }
+      .stat-pill { flex: initial; }
+      .header-actions { order: 3; }
+      .info-chip.sync-chip { display: inline-flex; }
+      .card { padding: 20px; }
+      .calendar-grid, .weekday-row { gap: 8px; }
+      .day-cell { padding: 8px; min-height: 84px; }
+      .day-num { font-size: 14px; }
+      .mini-icon-pill { width: 20px; height: 20px; }
+      .mini-track { height: 6px; }
+      .task-row .row-actions { opacity: 0; transition: opacity 0.15s ease; }
+      .task-row:hover .row-actions, .task-row:focus-within .row-actions { opacity: 1; }
+    }
+
+    @media (min-width: 820px) {
+      .info-chip.tz-chip { display: inline-flex; }
+    }
+
+    @media (min-width: 1024px) {
+      .main-grid {
+        grid-template-columns: minmax(0, 7fr) minmax(0, 4.5fr);
+        gap: 24px;
+      }
+      .day-panel-sticky {
+        position: sticky;
+        top: 22px;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Confetti Overlay -->
+  <canvas id="confetti-canvas"></canvas>
+
+  <!-- Main Container -->
+  <div class="app-container">
+
+    <!-- Header -->
+    <header class="app-header">
+      <!-- Brand -->
+      <div class="brand">
+        <div class="brand-icon">
+          <svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.7" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
+          </svg>
+        </div>
+        <div>
+          <h1 class="brand-title">DayMark</h1>
+          <p class="brand-sub">Календарь закрытых дней</p>
+        </div>
+      </div>
+
+      <!-- Stats Pills -->
+      <div class="header-stats">
+        <div class="stat-pill">
+          <svg width="16" height="16" style="color: var(--red-500);" fill="currentColor" viewBox="0 0 24 24">
+            <path d="M12 2c.6 3.5-1.2 5.4-2.5 7.1-1.1 1.4-1.5 2.4-1.5 3.9 0 2.2 1.8 4 4 4s4-1.8 4-4c0-1.9-.9-3.6-2.2-5 .3 1.4-.3 2.5-1.3 3.1.5-1.8.4-3.7-.5-5.6V2z" />
+          </svg>
+          <span class="stat-label">Серия:</span>
+          <span id="stat-streak" class="stat-val">0 дн.</span>
+        </div>
+        <div class="stat-pill">
+          <svg width="16" height="16" style="color: var(--yellow-400);" fill="currentColor" viewBox="0 0 24 24">
+            <path d="M12 2l2.9 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l7.1-1.01L12 2z" />
+          </svg>
+          <span class="stat-label">За месяц:</span>
+          <span id="stat-month" class="stat-val-yellow">0 дн.</span>
+        </div>
+      </div>
+
+      <!-- Actions -->
+      <div class="header-actions">
+        <!-- Local Timezone Indicator -->
+        <div id="tz-indicator" class="info-chip tz-chip" title="Автоматическое отслеживание по часовому поясу устройства">
+          <svg width="14" height="14" style="color: var(--blue-500);" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
+          </svg>
+          <span id="tz-text" class="tz-text">Локальное время</span>
+        </div>
+
+        <!-- Storage & Sync Status Chip -->
+        <button id="btn-sync-status" type="button" class="info-chip sync-chip" title="Где лежат данные и настройки синхронизации">
+          <span id="sync-dot" class="status-dot blue"></span>
+          <span id="sync-text">Оффлайн • ПК</span>
+        </button>
+
+        <!-- Storage / Backup / Sync Button -->
+        <button id="btn-backup" type="button" class="icon-btn" title="Файл данных, резервная копия и синхронизация">
+          <svg width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12" />
+          </svg>
+        </button>
+
+        <!-- Theme Toggle -->
+        <button id="btn-theme" type="button" class="icon-btn" title="Переключить тему">
+          <svg class="sun-icon" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z" />
+          </svg>
+          <svg class="moon-icon" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z" />
+          </svg>
+        </button>
+      </div>
+    </header>
+
+    <!-- Main 2-Column Layout -->
+    <main class="main-grid">
+
+      <!-- LEFT COLUMN: Calendar Grid -->
+      <section class="card">
+        <div class="calendar-controls">
+          <div class="cal-nav">
+            <button id="btn-prev-month" type="button" class="nav-arrow" aria-label="Предыдущий месяц">
+              <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7" />
+              </svg>
+            </button>
+
+            <div class="date-selects">
+              <select id="select-month" class="date-select" aria-label="Выбрать месяц"></select>
+              <select id="select-year" class="date-select year-select" aria-label="Выбрать год"></select>
+            </div>
+
+            <button id="btn-next-month" type="button" class="nav-arrow" aria-label="Следующий месяц">
+              <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7" />
+              </svg>
+            </button>
+          </div>
+
+          <button id="btn-today" type="button" class="btn-today">Сегодня</button>
+        </div>
+
+        <!-- Weekday Headers (Mon - Sun) -->
+        <div class="weekday-row">
+          <div class="weekday-cell">Пн</div>
+          <div class="weekday-cell">Вт</div>
+          <div class="weekday-cell">Ср</div>
+          <div class="weekday-cell">Чт</div>
+          <div class="weekday-cell">Пт</div>
+          <div class="weekday-cell">Сб</div>
+          <div class="weekday-cell">Вс</div>
+        </div>
+
+        <!-- Calendar Days Grid -->
+        <div id="calendar-grid" class="calendar-grid"></div>
+
+        <!-- Legend -->
+        <div class="calendar-legend">
+          <div class="legend-items">
+            <span class="legend-item">
+              <span class="legend-bar fill-blue"></span>
+              Ежедневные
+            </span>
+            <span class="legend-item">
+              <span class="legend-bar fill-red"></span>
+              <svg width="12" height="12" style="color: var(--red-500);" fill="currentColor" viewBox="0 0 24 24">
+                <path d="M5 5a2 2 0 012-2h10a2 2 0 012 2v16l-7-3.5L5 21V5z" />
+              </svg>
+              Разовые задачи
+            </span>
+            <span class="legend-item">
+              <svg width="12" height="12" style="color: var(--blue-500);" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M7 8h10M7 12h6m-6 4h8M5 4h14a2 2 0 012 2v12a2 2 0 01-2 2H5a2 2 0 01-2-2V6a2 2 0 012-2z" />
+              </svg>
+              Заметка дня
+            </span>
+            <span class="legend-item">
+              <span class="legend-dot fill-yellow"></span>
+              День закрыт (100%)
+            </span>
+          </div>
+          <span>Кликните на дату для снимка дня</span>
+        </div>
+      </section>
+
+      <!-- RIGHT COLUMN: Selected Day Panel -->
+      <aside class="card day-panel-sticky">
+        <!-- Day Header -->
+        <div class="day-header">
+          <div>
+            <div class="day-title-row">
+              <h2 id="day-title" class="day-title">—</h2>
+              <span id="day-today-pill" class="pill-today hidden">Сегодня</span>
+              <button id="btn-panel-today" type="button" class="btn-panel-today hidden">К сегодня</button>
+            </div>
+            <p id="day-subtitle" class="day-subtitle">—</p>
+          </div>
+
+          <div id="day-closed-badge" class="closed-badge badge-pop hidden">
+            <svg width="14" height="14" style="color: var(--yellow-500);" fill="currentColor" viewBox="0 0 24 24">
+              <path d="M12 2l2.9 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l7.1-1.01L12 2z" />
+            </svg>
+            100%
+          </div>
+        </div>
+
+        <!-- Dual Progress Bars -->
+        <div class="progress-stack">
+          <div>
+            <div class="progress-meta">
+              <span class="progress-label">Ежедневные ачивки</span>
+              <span id="day-daily-progress-text" class="progress-val">0/0</span>
+            </div>
+            <div class="progress-track">
+              <div id="day-daily-progress-bar" class="progress-fill fill-blue" style="width: 0%;"></div>
+            </div>
+          </div>
+
+          <div id="day-tasks-progress-wrap" class="hidden">
+            <div class="progress-meta">
+              <span class="progress-label red">Разовые задачи</span>
+              <span id="day-tasks-progress-text" class="progress-val red">0/0</span>
+            </div>
+            <div class="progress-track red-track">
+              <div id="day-tasks-progress-bar" class="progress-fill fill-red" style="width: 0%;"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Block 1: Daily Achievements -->
+        <div class="panel-section">
+          <div class="section-head">
+            <h3 class="section-title">
+              <span class="dot-sm fill-blue"></span>
+              Ежедневные ачивки
+            </h3>
+            <button id="btn-manage-habits" type="button" class="link-btn">Настроить список</button>
+          </div>
+          <div id="habits-list" class="items-list"></div>
+        </div>
+
+        <!-- Block 2: One-Off Tasks -->
+        <div class="panel-section bordered">
+          <div class="section-head">
+            <h3 class="section-title">
+              <span class="dot-sm fill-red"></span>
+              Разовые задачи на день
+            </h3>
+          </div>
+
+          <!-- Quick Add Form -->
+          <form id="form-add-task" class="add-task-form">
+            <div class="input-row">
+              <input id="input-new-task" type="text" class="text-input" placeholder="Добавить задачу на этот день..." autocomplete="off" />
+              <button id="btn-toggle-new-task-icon" type="button" class="tool-btn" title="Выбрать значок (необязательно)"></button>
+              <button id="btn-toggle-new-task-time" type="button" class="tool-btn" title="Время-ориентир (необязательно)">
+                <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
+                </svg>
+              </button>
+              <button type="submit" class="btn-primary-red square" aria-label="Добавить задачу">
+                <svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4" />
+                </svg>
+              </button>
+            </div>
+
+            <!-- Optional Icon Picker -->
+            <div id="new-task-icon-row" class="picker-panel hidden">
+              <div class="picker-head">
+                <span id="new-task-icon-label">Значок (необязательно)</span>
+                <button id="btn-clear-new-task-icon" type="button" class="clear-link">✕ Без значка</button>
+              </div>
+              <div id="new-task-icon-buttons" class="icon-picker-grid"></div>
+            </div>
+
+            <!-- Optional Time Picker -->
+            <div id="new-task-time-row" class="picker-panel blue-panel hidden">
+              <span style="font-size: 12px; font-weight: 600; color: var(--blue-soft-text);">Ориентир:</span>
+              <input id="input-new-task-time" type="time" class="time-input" />
+              <button id="btn-clear-new-task-time" type="button" class="clear-link" style="margin-left: auto;">✕ Убрать</button>
+            </div>
+          </form>
+
+          <div id="tasks-list" class="items-list"></div>
+        </div>
+
+        <!-- Block 3: Day Note -->
+        <div class="panel-section bordered">
+          <div class="section-head">
+            <h3 class="section-title">
+              <svg width="14" height="14" style="color: var(--blue-500);" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M7 8h10M7 12h6m-6 4h8M5 4h14a2 2 0 012 2v12a2 2 0 01-2 2H5a2 2 0 01-2-2V6a2 2 0 012-2z" />
+              </svg>
+              Заметка дня
+            </h3>
+            <span id="note-save-status" class="note-status">Сохранено</span>
+          </div>
+
+          <textarea id="day-note-input" rows="4" class="textarea-input" placeholder="Запишите мысли, рефлексию или итоги этого дня..."></textarea>
+        </div>
+      </aside>
+    </main>
+  </div>
+
+  <!-- MODAL: Manage Daily Habits -->
+  <div id="modal-habits" class="modal-backdrop hidden">
+    <div class="modal-dialog">
+      <div class="modal-header">
+        <div>
+          <h3 class="modal-title">Ежедневные ачивки</h3>
+          <p class="modal-desc">Изменения и новые задачи действуют с сегодняшнего дня — история прошлых дней не перезаписывается.</p>
+        </div>
+        <button id="close-modal-habits" type="button" class="modal-close" aria-label="Закрыть">
+          <svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+
+      <div class="modal-body">
+        <form id="form-add-habit" class="add-task-form" style="margin-bottom: 4px;">
+          <div class="input-row">
+            <input id="input-new-habit" type="text" class="text-input" placeholder="Новая ежедневная ачивка..." autocomplete="off" />
+            <button type="submit" class="btn-primary-red">Добавить</button>
+          </div>
+          <div class="time-inline">
+            <svg width="14" height="14" style="color: var(--blue-500);" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
+            </svg>
+            <span>Время-ориентир (необязательно):</span>
+            <input id="input-new-habit-time" type="time" class="time-input" />
+            <button id="btn-clear-new-habit-time" type="button" class="clear-link" title="Очистить">✕</button>
+          </div>
+        </form>
+
+        <div id="modal-habits-list" class="modal-habits-scroll"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: Local Storage, Backup & Offline-First Sync (Windows 11 + iPhone / Telegram) -->
+  <div id="modal-backup" class="modal-backdrop hidden">
+    <div class="modal-dialog">
+      <div class="modal-header">
+        <div>
+          <h3 class="modal-title">Хранилище и синхронизация</h3>
+          <p class="modal-desc">100% оффлайн на ПК + готовый мост для iPhone / Telegram</p>
+        </div>
+        <button id="close-modal-backup" type="button" class="modal-close" aria-label="Закрыть">
+          <svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+
+      <div class="modal-body">
+        <!-- Tabs -->
+        <div class="tabs-bar">
+          <button id="tab-btn-local" type="button" class="tab-btn active">Локально (ПК)</button>
+          <button id="tab-btn-cloud" type="button" class="tab-btn">Синхронизация (iPhone / ТГ)</button>
+        </div>
+
+        <!-- TAB 1: Local Disk & JSON -->
+        <div id="tab-panel-local" style="display: flex; flex-direction: column; gap: 12px;">
+          <div class="info-box">
+            <div id="storage-mode-desc">
+              <strong>Автосохранение на диске:</strong> все изменения пишутся локально, без фоновых служб и лишних обращений к SSD.
+            </div>
+            <div id="file-link-status" style="margin-top: 8px; font-weight: 600; color: var(--blue-soft-text);">Локальное хранилище активно</div>
+            <code id="native-path-box" class="path-code hidden"></code>
+          </div>
+
+          <!-- Native Windows Desktop App Folder Button -->
+          <button id="btn-open-data-folder" type="button" class="btn-secondary hidden" style="width: 100%;">
+            <svg width="16" height="16" style="color: var(--yellow-500);" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M5 19a2 2 0 01-2-2V7a2 2 0 012-2h4l2 2h4a2 2 0 012 2v1M5 19h14a2 2 0 002-2v-5a2 2 0 00-2-2H9a2 2 0 00-2 2v5a2 2 0 01-2 2z" />
+            </svg>
+            Открыть папку с файлом в Проводнике
+          </button>
+
+          <!-- Browser-only File System Access API controls (hidden inside Windows .exe) -->
+          <div id="fs-api-controls" class="btn-row-2">
+            <button id="btn-link-file" type="button" class="btn-secondary">
+              <svg width="15" height="15" style="color: var(--blue-500);" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M9 13h6m-3-3v6m5 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+              </svg>
+              Создать файл копии
+            </button>
+            <button id="btn-open-file" type="button" class="btn-secondary">
+              <svg width="15" height="15" style="color: var(--yellow-500);" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M5 19a2 2 0 01-2-2V7a2 2 0 012-2h4l2 2h4a2 2 0 012 2v1M5 19h14a2 2 0 002-2v-5a2 2 0 00-2-2H9a2 2 0 00-2 2v5a2 2 0 01-2 2z" />
+              </svg>
+              Открыть файл копии
+            </button>
+          </div>
+
+          <button id="btn-export-json" type="button" class="btn-primary-red" style="width: 100%;">
+            <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
+            </svg>
+            Скачать резервную копию
+          </button>
+
+          <label class="file-drop-btn">
+            <svg width="16" height="16" style="color: var(--blue-500);" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12" />
+            </svg>
+            Восстановить из резервной копии
+            <input id="input-import-file" type="file" accept=".json,application/json" class="hidden" />
+          </label>
+        </div>
+
+        <!-- TAB 2: Offline-First Cloud Sync (GitHub Gist / Custom REST + Telegram Mini App) -->
+        <div id="tab-panel-cloud" class="hidden" style="display: flex; flex-direction: column; gap: 12px;">
+          <div class="info-box blue-box">
+            <strong>Умная синхронизация (Offline-First):</strong> программа всегда работает локально даже без интернета. Когда сеть появляется, она аккуратно объединяет отметки с ПК и iPhone (Telegram), ничего не перезатирая.
+            <div id="tg-status-pill" style="margin-top: 6px; font-size: 11px; color: var(--text-secondary);">Среда: Автономное приложение</div>
+          </div>
+
+          <div class="field-group">
+            <label class="field-label" for="sync-provider">Режим синхронизации</label>
+            <select id="sync-provider" class="select-input">
+              <option value="none">Выключено (только локально, 0 запросов в сеть)</option>
+              <option value="gist">Бесплатное облако через GitHub Gist</option>
+              <option value="custom">Свой REST API URL (Cloudflare / VPS)</option>
+            </select>
+          </div>
+
+          <!-- GitHub Gist Config -->
+          <div id="sync-gist-fields" class="hidden" style="display: flex; flex-direction: column; gap: 10px;">
+            <div class="field-group">
+              <label class="field-label" for="input-gist-token">GitHub Personal Access Token (право: gist)</label>
+              <input id="input-gist-token" type="password" class="text-input text-input-sm" placeholder="ghp_..." autocomplete="off" />
+            </div>
+            <div class="field-group">
+              <label class="field-label" for="input-gist-id">ID Gist (оставьте пустым — создастся сам при первом синке)</label>
+              <input id="input-gist-id" type="text" class="text-input text-input-sm" placeholder="Например: a1b2c3d4e5f6..." autocomplete="off" />
+            </div>
+          </div>
+
+          <!-- Custom REST API Config -->
+          <div id="sync-custom-fields" class="hidden" style="display: flex; flex-direction: column; gap: 10px;">
+            <div class="field-group">
+              <label class="field-label" for="input-custom-url">URL эндпоинта (GET / PUT JSON)</label>
+              <input id="input-custom-url" type="url" class="text-input text-input-sm" placeholder="https://your-worker.workers.dev/daymark" autocomplete="off" />
+            </div>
+            <div class="field-group">
+              <label class="field-label" for="input-custom-token">Ключ доступа (необязательно)</label>
+              <input id="input-custom-token" type="password" class="text-input text-input-sm" placeholder="Секретный ключ" autocomplete="off" />
+            </div>
+          </div>
+
+          <div id="sync-last-info" style="font-size: 12px; color: var(--text-secondary);">Синхронизация не настроена</div>
+
+          <div class="btn-row-2">
+            <button id="btn-save-sync-config" type="button" class="btn-blue">Сохранить настройки</button>
+            <button id="btn-sync-now" type="button" class="btn-secondary">Синхронизировать</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Notification -->
+  <div id="toast" class="toast">
+    <span id="toast-dot" class="status-dot blue"></span>
+    <span id="toast-msg">Сохранено</span>
+  </div>
+
+  <!-- Application Script (100% Standalone Offline-First + Native Windows Tauri Bridge) -->
+  <script>
+  (() => {
+    'use strict';
+
+    // =========================================================================
+    // 1. CONSTANTS, NATIVE BRIDGE & DATE HELPERS (Strict Local Timezone)
+    // =========================================================================
+    const LOCAL_STORAGE_KEY = 'daymark_tracker_state_v3';
+    const SYNC_CONFIG_KEY = 'daymark_sync_config_v1';
+
+    // Native Windows (.exe) Tauri v2 Bridge (null when opened in a regular browser)
+    const tauriInvoke = (window.__TAURI__ && window.__TAURI__.core && typeof window.__TAURI__.core.invoke === 'function')
+      ? window.__TAURI__.core.invoke
+      : null;
+
+    let nativeDataPath = '';
+
+    const MONTH_NAMES = [
+      'Январь', 'Февраль', 'Март', 'Апрель', 'Май', 'Июнь',
+      'Июль', 'Август', 'Сентябрь', 'Октябрь', 'Ноябрь', 'Декабрь'
+    ];
+    const MONTH_NAMES_GEN = [
+      'января', 'февраля', 'марта', 'апреля', 'мая', 'июня',
+      'июля', 'августа', 'сентября', 'октября', 'ноября', 'декабря'
+    ];
+    const WEEKDAY_NAMES = [
+      'воскресенье', 'понедельник', 'вторник', 'среда',
+      'четверг', 'пятница', 'суббота'
+    ];
+
+    function nowMs() {
+      return Date.now();
+    }
+
+    function formatDateKey(date) {
+      const y = date.getFullYear();
+      const m = String(date.getMonth() + 1).padStart(2, '0');
+      const d = String(date.getDate()).padStart(2, '0');
+      return `${y}-${m}-${d}`;
+    }
+
+    function getTodayKey() {
+      return formatDateKey(new Date());
+    }
+
+    function parseDateKey(dateKey) {
+      const [y, m, d] = String(dateKey).split('-').map(Number);
+      return new Date(y, (m || 1) - 1, d || 1);
+    }
+
+    function shiftDateKey(dateKey, deltaDays) {
+      const dt = parseDateKey(dateKey);
+      dt.setDate(dt.getDate() + deltaDays);
+      return formatDateKey(dt);
+    }
+
+    function generateId(prefix = 'id') {
+      return `${prefix}_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
+    }
+
+    function escapeHtml(str) {
+      return String(str ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    function normalizeTime(val) {
+      if (typeof val !== 'string') return null;
+      const trimmed = val.trim();
+      return /^\d{2}:\d{2}$/.test(trimmed) ? trimmed : null;
+    }
+
+    function renderTimeBadgeHtml(time) {
+      const valid = normalizeTime(time);
+      if (!valid) return '';
+      return `
+        <span class="time-badge" title="Время-ориентир">
+          <svg width="11" height="11" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
+          </svg>
+          ${escapeHtml(valid)}
+        </span>
+      `;
+    }
+
+    // 7 Curated Icons for One-Off Tasks (Strictly Red / Blue / Yellow / Neutral)
+    const TASK_ICONS = [
+      {
+        key: 'phone',
+        label: 'Звонок',
+        toneClass: 'tone-red',
+        path: 'M3 5a2 2 0 012-2h3.28a1 1 0 01.948.684l1.498 4.493a1 1 0 01-.502 1.21l-2.257 1.13a11.042 11.042 0 005.516 5.516l1.13-2.257a1 1 0 011.21-.502l4.493 1.498a1 1 0 01.684.949V19a2 2 0 01-2 2h-1C9.716 21 3 14.284 3 6V5z'
+      },
+      {
+        key: 'plan',
+        label: 'Планирование',
+        toneClass: 'tone-blue',
+        path: 'M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4'
+      },
+      {
+        key: 'work',
+        label: 'Работа / дела',
+        toneClass: 'tone-blue',
+        path: 'M21 13.255A23.931 23.931 0 0112 15c-3.183 0-6.22-.62-9-1.745M16 6V4a2 2 0 00-2-2h-4a2 2 0 00-2 2v2m4 6h.01M5 20h14a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z'
+      },
+      {
+        key: 'shop',
+        label: 'Покупки / оплата',
+        toneClass: 'tone-yellow',
+        path: 'M16 11V7a4 4 0 00-8 0v4M5 9h14l1 12H4L5 9z'
+      },
+      {
+        key: 'home',
+        label: 'Дом / быт',
+        toneClass: 'tone-neutral',
+        path: 'M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6'
+      },
+      {
+        key: 'health',
+        label: 'Спорт / здоровье',
+        toneClass: 'tone-red',
+        path: 'M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z'
+      },
+      {
+        key: 'urgent',
+        label: 'Важное',
+        toneClass: 'tone-yellow',
+        path: 'M13 10V3L4 14h7v7l9-11h-7z'
+      }
+    ];
+
+    const TASK_ICON_MAP = Object.fromEntries(TASK_ICONS.map(item => [item.key, item]));
+
+    function normalizeTaskIcon(val) {
+      return typeof val === 'string' && TASK_ICON_MAP[val] ? val : null;
+    }
+
+    function renderTaskIconSvg(iconKey, sizePx = 14) {
+      const meta = TASK_ICON_MAP[iconKey];
+      if (!meta) return '';
+      return `
+        <svg width="${sizePx}" height="${sizePx}" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="${meta.path}" />
+        </svg>
+      `;
+    }
+
+    function renderTaskIconBadgeHtml(iconKey, isDone = false) {
+      const meta = TASK_ICON_MAP[iconKey];
+      if (!meta) return '';
+      return `
+        <span class="task-icon-badge ${meta.toneClass} ${isDone ? 'done' : ''}" title="${escapeHtml(meta.label)}">
+          ${renderTaskIconSvg(iconKey, 14)}
+        </span>
+      `;
+    }
+
+    let toastTimer = null;
+    function showToast(message, dotColor = 'blue') {
+      const toast = document.getElementById('toast');
+      const toastMsg = document.getElementById('toast-msg');
+      const toastDot = document.getElementById('toast-dot');
+      if (!toast || !toastMsg) return;
+      toastMsg.textContent = message;
+      if (toastDot) {
+        toastDot.className = `status-dot ${dotColor}`;
+      }
+      toast.classList.add('show');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        toast.classList.remove('show');
+      }, 2500);
+    }
+
+    // =========================================================================
+    // 2. CONFETTI ENGINE (Yellow / Red / Blue Palette Only)
+    // =========================================================================
+    const confettiCanvas = document.getElementById('confetti-canvas');
+    const confettiCtx = confettiCanvas ? confettiCanvas.getContext('2d') : null;
+    let confettiParticles = [];
+    let confettiAnimating = false;
+
+    function resizeConfettiCanvas() {
+      if (!confettiCanvas) return;
+      confettiCanvas.width = window.innerWidth;
+      confettiCanvas.height = window.innerHeight;
+    }
+    window.addEventListener('resize', resizeConfettiCanvas);
+    resizeConfettiCanvas();
+
+    function launchConfetti() {
+      if (!confettiCanvas || !confettiCtx) return;
+      resizeConfettiCanvas();
+      const colors = ['#FACC15', '#EF4444', '#3B82F6', '#FDE047', '#60A5FA', '#F87171'];
+      const originX = window.innerWidth * 0.65;
+      const originY = window.innerHeight * 0.25;
+
+      for (let i = 0; i < 65; i++) {
+        const angle = Math.random() * Math.PI * 2;
+        const speed = 3 + Math.random() * 7;
+        confettiParticles.push({
+          x: originX + (Math.random() - 0.5) * 80,
+          y: originY + (Math.random() - 0.5) * 40,
+          vx: Math.cos(angle) * speed,
+          vy: Math.sin(angle) * speed - 4,
+          size: 4 + Math.random() * 5,
+          color: colors[Math.floor(Math.random() * colors.length)],
+          rotation: Math.random() * 360,
+          vRot: (Math.random() - 0.5) * 12,
+          life: 1
+        });
+      }
+
+      if (!confettiAnimating) {
+        confettiAnimating = true;
+        requestAnimationFrame(animateConfetti);
+      }
+    }
+
+    function animateConfetti() {
+      if (!confettiCtx || !confettiCanvas) return;
+      confettiCtx.clearRect(0, 0, confettiCanvas.width, confettiCanvas.height);
+
+      confettiParticles = confettiParticles.filter(p => p.life > 0.02);
+      for (const p of confettiParticles) {
+        p.x += p.vx;
+        p.y += p.vy;
+        p.vy += 0.24;
+        p.vx *= 0.985;
+        p.rotation += p.vRot;
+        p.life -= 0.015;
+
+        confettiCtx.save();
+        confettiCtx.globalAlpha = Math.max(0, p.life);
+        confettiCtx.translate(p.x, p.y);
+        confettiCtx.rotate((p.rotation * Math.PI) / 180);
+        confettiCtx.fillStyle = p.color;
+        confettiCtx.fillRect(-p.size / 2, -p.size / 2, p.size, p.size * 0.65);
+        confettiCtx.restore();
+      }
+
+      if (confettiParticles.length > 0) {
+        requestAnimationFrame(animateConfetti);
+      } else {
+        confettiAnimating = false;
+        confettiCtx.clearRect(0, 0, confettiCanvas.width, confettiCanvas.height);
+      }
+    }
+
+    // =========================================================================
+    // 3. STATE MODEL WITH TIMESTAMPS (Offline-First Merge Ready)
+    // =========================================================================
+    let todayKey = getTodayKey();
+    let todayDate = parseDateKey(todayKey);
+
+    function createInitialHabits(startDateKey) {
+      const ts = nowMs();
+      return [
+        {
+          id: 'h_default_1',
+          title: 'Тренировка / разминка',
+          time: null,
+          createdAt: startDateKey,
+          deletedAt: null,
+          updatedAt: ts,
+          titleHistory: [{ date: startDateKey, title: 'Тренировка / разминка', time: null, updatedAt: ts }]
+        },
+        {
+          id: 'h_default_2',
+          title: 'Главная цель дня',
+          time: null,
+          createdAt: startDateKey,
+          deletedAt: null,
+          updatedAt: ts,
+          titleHistory: [{ date: startDateKey, title: 'Главная цель дня', time: null, updatedAt: ts }]
+        },
+        {
+          id: 'h_default_3',
+          title: 'Режим сна и воды',
+          time: null,
+          createdAt: startDateKey,
+          deletedAt: null,
+          updatedAt: ts,
+          titleHistory: [{ date: startDateKey, title: 'Режим сна и воды', time: null, updatedAt: ts }]
+        }
+      ];
+    }
+
+    let state = {
+      schemaVersion: 3,
+      updatedAt: nowMs(),
+      habits: createInitialHabits(todayKey),
+      days: {},
+      theme: 'dark'
+    };
+
+    let syncConfig = {
+      provider: 'none', // 'none' | 'gist' | 'custom'
+      gistToken: '',
+      gistId: '',
+      customUrl: '',
+      customToken: '',
+      lastSyncedAt: null
+    };
+
+    let viewYear = todayDate.getFullYear();
+    let viewMonth = todayDate.getMonth();
+    let selectedDateKey = todayKey;
+    let editingHabitId = null;
+    let editingTaskId = null;
+
+    // Optional Browser File System Access handle
+    let linkedFileHandle = null;
+
+    function normalizeStateObject(raw) {
+      const fallbackDate = getTodayKey();
+      const baseTs = Number(raw?.updatedAt) || 0;
+      const rawHabits = Array.isArray(raw?.habits) ? raw.habits : createInitialHabits(fallbackDate);
+
+      const habits = rawHabits
+        .filter(h => h && typeof h === 'object' && h.id && h.title)
+        .map(h => {
+          const createdAt = typeof h.createdAt === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(h.createdAt)
+            ? h.createdAt
+            : fallbackDate;
+          const deletedAt = typeof h.deletedAt === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(h.deletedAt)
+            ? h.deletedAt
+            : null;
+          const time = normalizeTime(h.time);
+          const updatedAt = Number(h.updatedAt) || baseTs || 1;
+          const history = Array.isArray(h.titleHistory) && h.titleHistory.length > 0
+            ? h.titleHistory
+                .filter(e => e && typeof e.date === 'string' && typeof e.title === 'string')
+                .map(e => ({
+                  date: e.date,
+                  title: e.title,
+                  time: normalizeTime(e.time),
+                  updatedAt: Number(e.updatedAt) || updatedAt
+                }))
+            : [{ date: createdAt, title: h.title, time, updatedAt }];
+
+          return {
+            id: String(h.id),
+            title: String(h.title),
+            time,
+            createdAt,
+            deletedAt,
+            updatedAt,
+            titleHistory: history
+          };
+        });
+
+      const days = {};
+      if (raw?.days && typeof raw.days === 'object') {
+        for (const [dateKey, dayVal] of Object.entries(raw.days)) {
+          if (!/^\d{4}-\d{2}-\d{2}$/.test(dateKey) || !dayVal || typeof dayVal !== 'object') continue;
+
+          const snapshots = {};
+          if (dayVal.dailySnapshots && typeof dayVal.dailySnapshots === 'object') {
+            for (const [hId, snap] of Object.entries(dayVal.dailySnapshots)) {
+              if (!snap || typeof snap !== 'object') continue;
+              snapshots[hId] = {
+                id: String(snap.id || hId),
+                title: String(snap.title || ''),
+                time: normalizeTime(snap.time),
+                done: Boolean(snap.done),
+                updatedAt: Number(snap.updatedAt) || baseTs || 1
+              };
+            }
+          }
+
+          const tasks = Array.isArray(dayVal.tasks)
+            ? dayVal.tasks
+                .filter(t => t && typeof t === 'object' && typeof t.title === 'string')
+                .map(t => ({
+                  id: String(t.id || generateId('task')),
+                  title: String(t.title),
+                  time: normalizeTime(t.time),
+                  icon: normalizeTaskIcon(t.icon),
+                  done: Boolean(t.done),
+                  deleted: Boolean(t.deleted),
+                  updatedAt: Number(t.updatedAt) || baseTs || 1
+                }))
+            : [];
+
+          days[dateKey] = {
+            dailySnapshots: snapshots,
+            tasks,
+            note: typeof dayVal.note === 'string' ? dayVal.note : '',
+            noteUpdatedAt: Number(dayVal.noteUpdatedAt) || (dayVal.note ? baseTs || 1 : 0)
+          };
+        }
+      }
+
+      return {
+        schemaVersion: 3,
+        updatedAt: baseTs || nowMs(),
+        habits,
+        days,
+        theme: raw?.theme === 'light' ? 'light' : 'dark'
+      };
+    }
+
+    function ensureDayRecord(dateKey) {
+      if (!state.days[dateKey]) {
+        state.days[dateKey] = {
+          dailySnapshots: {},
+          tasks: [],
+          note: '',
+          noteUpdatedAt: 0
+        };
+      }
+      if (!state.days[dateKey].dailySnapshots) state.days[dateKey].dailySnapshots = {};
+      if (!Array.isArray(state.days[dateKey].tasks)) state.days[dateKey].tasks = [];
+      if (typeof state.days[dateKey].note !== 'string') state.days[dateKey].note = '';
+      if (typeof state.days[dateKey].noteUpdatedAt !== 'number') state.days[dateKey].noteUpdatedAt = 0;
+      return state.days[dateKey];
+    }
+
+    // =========================================================================
+    // 4. OFFLINE-FIRST MERGE ENGINE (Conflict-Free LWW Merge for PC <-> iPhone)
+    // =========================================================================
+    function mergeStates(localRaw, remoteRaw) {
+      const local = normalizeStateObject(localRaw);
+      const remote = normalizeStateObject(remoteRaw);
+
+      const habitMap = new Map();
+      for (const h of local.habits) habitMap.set(h.id, h);
+      for (const rh of remote.habits) {
+        const lh = habitMap.get(rh.id);
+        if (!lh) {
+          habitMap.set(rh.id, rh);
+        } else {
+          const histMap = new Map();
+          for (const e of lh.titleHistory) histMap.set(e.date, e);
+          for (const re of rh.titleHistory) {
+            const le = histMap.get(re.date);
+            if (!le || (re.updatedAt || 0) >= (le.updatedAt || 0)) {
+              histMap.set(re.date, re);
+            }
+          }
+          const mergedHistory = Array.from(histMap.values()).sort((a, b) => a.date.localeCompare(b.date));
+          const winner = (rh.updatedAt || 0) > (lh.updatedAt || 0) ? rh : lh;
+          habitMap.set(rh.id, {
+            ...winner,
+            createdAt: lh.createdAt <= rh.createdAt ? lh.createdAt : rh.createdAt,
+            titleHistory: mergedHistory,
+            updatedAt: Math.max(lh.updatedAt || 0, rh.updatedAt || 0)
+          });
+        }
+      }
+
+      const allDates = new Set([...Object.keys(local.days), ...Object.keys(remote.days)]);
+      const mergedDays = {};
+
+      for (const dateKey of allDates) {
+        const ld = local.days[dateKey] || { dailySnapshots: {}, tasks: [], note: '', noteUpdatedAt: 0 };
+        const rd = remote.days[dateKey] || { dailySnapshots: {}, tasks: [], note: '', noteUpdatedAt: 0 };
+
+        const mergedSnaps = { ...ld.dailySnapshots };
+        for (const [hId, rSnap] of Object.entries(rd.dailySnapshots)) {
+          const lSnap = mergedSnaps[hId];
+          if (!lSnap || (rSnap.updatedAt || 0) > (lSnap.updatedAt || 0)) {
+            mergedSnaps[hId] = rSnap;
+          }
+        }
+
+        const taskMap = new Map();
+        for (const t of ld.tasks) taskMap.set(t.id, t);
+        for (const rt of rd.tasks) {
+          const lt = taskMap.get(rt.id);
+          if (!lt || (rt.updatedAt || 0) > (lt.updatedAt || 0)) {
+            taskMap.set(rt.id, rt);
+          }
+        }
+
+        let note = ld.note;
+        let noteUpdatedAt = ld.noteUpdatedAt || 0;
+        if ((rd.noteUpdatedAt || 0) > noteUpdatedAt || (rd.noteUpdatedAt === noteUpdatedAt && !note && rd.note)) {
+          note = rd.note;
+          noteUpdatedAt = rd.noteUpdatedAt || 0;
+        }
+
+        mergedDays[dateKey] = {
+          dailySnapshots: mergedSnaps,
+          tasks: Array.from(taskMap.values()),
+          note,
+          noteUpdatedAt
+        };
+      }
+
+      return {
+        schemaVersion: 3,
+        updatedAt: Math.max(local.updatedAt || 0, remote.updatedAt || 0, nowMs()),
+        habits: Array.from(habitMap.values()),
+        days: mergedDays,
+        theme: local.theme
+      };
+    }
+
+    // =========================================================================
+    // 5. LOCAL STORAGE, NATIVE WINDOWS FILE & OPTIONAL CLOUD SYNC
+    // =========================================================================
+    function setSyncBadge(dotColor, text, pulse = false) {
+      const dot = document.getElementById('sync-dot');
+      const label = document.getElementById('sync-text');
+      if (!dot || !label) return;
+      dot.className = `status-dot ${dotColor}${pulse ? ' animate-pulse' : ''}`;
+      label.textContent = text;
+    }
+
+    function updateDefaultStatusBadge() {
+      if (syncConfig.provider === 'none') {
+        if (tauriInvoke) {
+          setSyncBadge('blue', 'Файл на ПК');
+        } else if (linkedFileHandle) {
+          setSyncBadge('blue', `Файл: ${linkedFileHandle.name}`);
+        } else {
+          setSyncBadge('blue', 'Оффлайн • ПК');
+        }
+        return;
+      }
+      if (!navigator.onLine) {
+        setSyncBadge('yellow', 'Оффлайн (очередь)');
+      } else if (syncConfig.lastSyncedAt) {
+        setSyncBadge('blue', 'Синхр. ОК');
+      } else {
+        setSyncBadge('yellow', 'Готов к синку');
+      }
+    }
+
+    function loadBrowserLocalState() {
+      try {
+        const raw = localStorage.getItem(LOCAL_STORAGE_KEY);
+        if (raw) {
+          state = normalizeStateObject(JSON.parse(raw));
+        }
+      } catch (err) {
+        console.warn('Ошибка чтения localStorage:', err);
+      }
+
+      try {
+        const cfgRaw = localStorage.getItem(SYNC_CONFIG_KEY);
+        if (cfgRaw) {
+          const parsed = JSON.parse(cfgRaw);
+          syncConfig = { ...syncConfig, ...parsed };
+        }
+      } catch (err) {
+        console.warn('Ошибка чтения настроек синка:', err);
+      }
+    }
+
+    async function loadNativeDesktopState() {
+      if (!tauriInvoke) return;
+      try {
+        nativeDataPath = await tauriInvoke('get_data_path');
+      } catch (err) {
+        console.warn('Не удалось получить путь к файлу данных:', err);
+      }
+
+      try {
+        const fileText = await tauriInvoke('load_data');
+        if (fileText && fileText.trim().startsWith('{')) {
+          const parsed = JSON.parse(fileText);
+          state = normalizeStateObject(parsed);
+          try {
+            localStorage.setItem(LOCAL_STORAGE_KEY, JSON.stringify(state));
+          } catch {}
+        } else {
+          // First run of the Windows app: create the clean data file immediately
+          await writeToNativeDesktopFile();
+        }
+      } catch (err) {
+        console.warn('Ошибка загрузки файла данных Windows:', err);
+      }
+    }
+
+    async function writeToNativeDesktopFile() {
+      if (!tauriInvoke) return;
+      try {
+        await tauriInvoke('save_data', { data: JSON.stringify(state, null, 2) });
+      } catch (err) {
+        console.warn('Ошибка записи файла данных Windows:', err);
+      }
+    }
+
+    function saveSyncConfig() {
+      try {
+        localStorage.setItem(SYNC_CONFIG_KEY, JSON.stringify(syncConfig));
+      } catch (err) {
+        console.warn('Не удалось сохранить настройки синка:', err);
+      }
+    }
+
+    async function writeToLinkedFile() {
+      if (!linkedFileHandle) return;
+      try {
+        const writable = await linkedFileHandle.createWritable();
+        await writable.write(JSON.stringify(state, null, 2));
+        await writable.close();
+      } catch (err) {
+        console.warn('Ошибка автозаписи в привязанный файл:', err);
+      }
+    }
+
+    function persistLocalStores() {
+      try {
+        localStorage.setItem(LOCAL_STORAGE_KEY, JSON.stringify(state));
+      } catch (err) {
+        console.warn('Не удалось сохранить в localStorage:', err);
+      }
+      if (tauriInvoke) {
+        writeToNativeDesktopFile();
+      } else if (linkedFileHandle) {
+        writeToLinkedFile();
+      }
+    }
+
+    let syncDebounceTimer = null;
+    let isSyncingNow = false;
+    let pendingSync = false;
+
+    function persistState() {
+      state.updatedAt = nowMs();
+      persistLocalStores();
+
+      // Optional background cloud sync (only if configured and online)
+      if (syncConfig.provider !== 'none') {
+        pendingSync = true;
+        if (!navigator.onLine) {
+          setSyncBadge('yellow', 'Оффлайн (в очереди)');
+          return;
+        }
+        clearTimeout(syncDebounceTimer);
+        syncDebounceTimer = setTimeout(() => {
+          runCloudSync(false);
+        }, 1400);
+      }
+    }
+
+    async function runCloudSync(manual = false) {
+      if (syncConfig.provider === 'none') {
+        if (manual) showToast('Сначала выберите режим синхронизации', 'yellow');
+        return;
+      }
+      if (!navigator.onLine) {
+        setSyncBadge('yellow', 'Нет сети (оффлайн)');
+        if (manual) showToast('Нет интернета — данные надёжно сохранены локально', 'yellow');
+        return;
+      }
+      if (isSyncingNow) return;
+
+      isSyncingNow = true;
+      setSyncBadge('yellow', 'Синхронизация...', true);
+
+      try {
+        if (syncConfig.provider === 'gist') {
+          await syncWithGitHubGist();
+        } else if (syncConfig.provider === 'custom') {
+          await syncWithCustomEndpoint();
+        }
+
+        syncConfig.lastSyncedAt = new Date().toISOString();
+        pendingSync = false;
+        saveSyncConfig();
+        updateSyncInfoUI();
+        setSyncBadge('blue', 'Синхр. ОК');
+        if (manual) showToast('Синхронизация завершена!', 'blue');
+      } catch (err) {
+        console.warn('Ошибка синхронизации (данные локально в безопасности):', err);
+        setSyncBadge('red', 'Ошибка синка');
+        if (manual) showToast(`Ошибка синка: ${err.message || 'проверьте настройки'}`, 'red');
+      } finally {
+        isSyncingNow = false;
+      }
+    }
+
+    async function syncWithGitHubGist() {
+      const token = (syncConfig.gistToken || '').trim();
+      if (!token) throw new Error('Не указан GitHub Token');
+
+      const headers = {
+        'Authorization': `Bearer ${token}`,
+        'Accept': 'application/vnd.github+json',
+        'Content-Type': 'application/json'
+      };
+
+      const filename = 'daymark-data.json';
+
+      if (syncConfig.gistId && syncConfig.gistId.trim()) {
+        const gistId = syncConfig.gistId.trim();
+        const getResp = await fetch(`https://api.github.com/gists/${encodeURIComponent(gistId)}`, { headers });
+        if (!getResp.ok) throw new Error(`GitHub GET ${getResp.status}`);
+        const gistData = await getResp.json();
+        const fileContent = gistData?.files?.[filename]?.content;
+
+        if (fileContent) {
+          const remoteState = JSON.parse(fileContent);
+          state = mergeStates(state, remoteState);
+          persistLocalStores();
+          renderAll();
+        }
+
+        const patchResp = await fetch(`https://api.github.com/gists/${encodeURIComponent(gistId)}`, {
+          method: 'PATCH',
+          headers,
+          body: JSON.stringify({
+            files: {
+              [filename]: { content: JSON.stringify(state, null, 2) }
+            }
+          })
+        });
+        if (!patchResp.ok) throw new Error(`GitHub PATCH ${patchResp.status}`);
+      } else {
+        const createResp = await fetch('https://api.github.com/gists', {
+          method: 'POST',
+          headers,
+          body: JSON.stringify({
+            description: 'DayMark Offline-First Tracker Sync',
+            public: false,
+            files: {
+              [filename]: { content: JSON.stringify(state, null, 2) }
+            }
+          })
+        });
+        if (!createResp.ok) throw new Error(`GitHub POST ${createResp.status}`);
+        const created = await createResp.json();
+        syncConfig.gistId = created.id;
+        saveSyncConfig();
+        const gistInput = document.getElementById('input-gist-id');
+        if (gistInput) gistInput.value = created.id;
+      }
+    }
+
+    async function syncWithCustomEndpoint() {
+      const url = (syncConfig.customUrl || '').trim();
+      if (!url) throw new Error('Не указан URL');
+
+      const headers = { 'Content-Type': 'application/json' };
+      if (syncConfig.customToken && syncConfig.customToken.trim()) {
+        headers['Authorization'] = `Bearer ${syncConfig.customToken.trim()}`;
+      }
+
+      const getResp = await fetch(url, { method: 'GET', headers });
+      if (getResp.ok) {
+        const text = await getResp.text();
+        if (text && text.trim().startsWith('{')) {
+          const remoteState = JSON.parse(text);
+          state = mergeStates(state, remoteState);
+          persistLocalStores();
+          renderAll();
+        }
+      } else if (getResp.status !== 404) {
+        throw new Error(`HTTP GET ${getResp.status}`);
+      }
+
+      const putResp = await fetch(url, {
+        method: 'PUT',
+        headers,
+        body: JSON.stringify(state)
+      });
+      if (!putResp.ok) throw new Error(`HTTP PUT ${putResp.status}`);
+    }
+
+    window.addEventListener('online', () => {
+      if (syncConfig.provider !== 'none') {
+        showToast('Интернет появился — синхронизирую...', 'blue');
+        runCloudSync(false);
+      } else {
+        updateDefaultStatusBadge();
+      }
+    });
+
+    window.addEventListener('offline', () => {
+      updateDefaultStatusBadge();
+      if (syncConfig.provider !== 'none') {
+        showToast('Оффлайн-режим: все правки сохраняются локально', 'yellow');
+      }
+    });
+
+    // =========================================================================
+    // 6. ENVIRONMENT & TELEGRAM MINI APP BRIDGE
+    // =========================================================================
+    function initEnvironmentUI() {
+      const statusEl = document.getElementById('tg-status-pill');
+      const nativePathBox = document.getElementById('native-path-box');
+      const openFolderBtn = document.getElementById('btn-open-data-folder');
+      const fsControls = document.getElementById('fs-api-controls');
+      const fileLinkStatus = document.getElementById('file-link-status');
+      const storageDesc = document.getElementById('storage-mode-desc');
+
+      if (tauriInvoke) {
+        if (storageDesc) {
+          storageDesc.innerHTML = '<strong>Прямое сохранение на диск Windows:</strong> вся история хранится в одном компактном текстовом файле. Запись происходит только в момент твоего клика или сохранения заметки.';
+        }
+        if (fileLinkStatus) {
+          fileLinkStatus.textContent = 'Файл с твоей историей на SSD:';
+        }
+        if (nativePathBox && nativeDataPath) {
+          nativePathBox.textContent = nativeDataPath;
+          nativePathBox.classList.remove('hidden');
+        }
+        if (openFolderBtn) openFolderBtn.classList.remove('hidden');
+        if (fsControls) fsControls.classList.add('hidden');
+        if (statusEl) {
+          statusEl.textContent = 'Среда: Нативное приложение Windows 11 (100% оффлайн)';
+        }
+        return;
+      }
+
+      try {
+        const tg = window.Telegram && window.Telegram.WebApp;
+        if (tg) {
+          tg.ready();
+          tg.expand();
+          if (statusEl) {
+            statusEl.textContent = `Среда: Telegram Mini App (v${tg.version || '?'})`;
+          }
+          return;
+        }
+      } catch (err) {
+        console.warn('Telegram bridge init skipped:', err);
+      }
+
+      if (statusEl) {
+        statusEl.textContent = 'Среда: Автономная веб-версия (готова к Windows и Telegram)';
+      }
+    }
+
+    // =========================================================================
+    // 7. TIMEZONE DISPLAY & AUTOMATIC MIDNIGHT ROLLOVER
+    // =========================================================================
+    function updateTimezoneDisplay() {
+      const tzEl = document.getElementById('tz-text');
+      if (!tzEl) return;
+      try {
+        const tz = Intl.DateTimeFormat().resolvedOptions().timeZone || 'Local';
+        const offsetMin = -new Date().getTimezoneOffset();
+        const sign = offsetMin >= 0 ? '+' : '-';
+        const hrs = Math.floor(Math.abs(offsetMin) / 60);
+        const mins = Math.abs(offsetMin) % 60;
+        const offsetStr = `UTC${sign}${hrs}${mins ? ':' + String(mins).padStart(2, '0') : ''}`;
+        const shortTz = tz.includes('/') ? tz.split('/').pop().replace(/_/g, ' ') : tz;
+        tzEl.textContent = `${shortTz} (${offsetStr})`;
+      } catch {
+        tzEl.textContent = 'Локальный пояс';
+      }
+    }
+
+    function checkMidnightRollover() {
+      const freshKey = getTodayKey();
+      if (freshKey !== todayKey) {
+        const wasViewingOldToday = selectedDateKey === todayKey;
+        todayKey = freshKey;
+        todayDate = parseDateKey(freshKey);
+        if (wasViewingOldToday) {
+          selectedDateKey = todayKey;
+          viewYear = todayDate.getFullYear();
+          viewMonth = todayDate.getMonth();
+        }
+        renderAll();
+        showToast('Наступил новый день', 'blue');
+      }
+    }
+    setInterval(checkMidnightRollover, 30000);
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'visible') {
+        checkMidnightRollover();
+        if (syncConfig.provider !== 'none' && navigator.onLine && pendingSync) {
+          runCloudSync(false);
+        }
+      }
+    });
+
+    // =========================================================================
+    // 8. STRICT HISTORY ENGINE FOR REPEATING TASKS
+    // =========================================================================
+    function getTemplateMetaForDate(template, dateKey) {
+      const history = Array.isArray(template.titleHistory) ? template.titleHistory : [];
+      if (history.length === 0) {
+        return { title: template.title, time: normalizeTime(template.time) };
+      }
+
+      const sorted = [...history].sort((a, b) => a.date.localeCompare(b.date));
+      let matched = sorted[0];
+
+      for (const entry of sorted) {
+        if (entry.date <= dateKey) {
+          matched = entry;
+        } else {
+          break;
+        }
+      }
+      return {
+        title: matched.title || template.title,
+        time: normalizeTime(matched.time)
+      };
+    }
+
+    function getHabitsForDate(dateKey) {
+      const dayRecord = state.days[dateKey] || {};
+      const snapshots = dayRecord.dailySnapshots || {};
+      const result = [];
+      const seenIds = new Set();
+
+      for (const tpl of state.habits) {
+        const existedOnDate = dateKey >= tpl.createdAt;
+        const notDeletedYet = !tpl.deletedAt || dateKey < tpl.deletedAt;
+        const snap = snapshots[tpl.id];
+
+        if (existedOnDate && notDeletedYet) {
+          const meta = getTemplateMetaForDate(tpl, dateKey);
+          const isDone = Boolean(snap && snap.done);
+          result.push({
+            id: tpl.id,
+            title: isDone && snap.title ? snap.title : meta.title,
+            time: isDone ? normalizeTime(snap.time) : meta.time,
+            done: isDone,
+            isArchived: Boolean(tpl.deletedAt && dateKey < tpl.deletedAt)
+          });
+          seenIds.add(tpl.id);
+        } else if (snap && snap.done) {
+          result.push({
+            id: tpl.id,
+            title: snap.title || tpl.title,
+            time: normalizeTime(snap.time),
+            done: true,
+            isArchived: true
+          });
+          seenIds.add(tpl.id);
+        }
+      }
+
+      for (const [hId, snap] of Object.entries(snapshots)) {
+        if (!seenIds.has(hId) && snap && snap.done) {
+          result.push({
+            id: hId,
+            title: snap.title || 'Архивная ачивка',
+            time: normalizeTime(snap.time),
+            done: true,
+            isArchived: true
+          });
+        }
+      }
+
+      return result;
+    }
+
+    function getDayStats(dateKey) {
+      const habits = getHabitsForDate(dateKey);
+      const dayRecord = state.days[dateKey] || {};
+      const tasks = Array.isArray(dayRecord.tasks) ? dayRecord.tasks.filter(t => !t.deleted) : [];
+      const note = typeof dayRecord.note === 'string' ? dayRecord.note : '';
+      const hasNote = note.trim().length > 0;
+
+      const habitsTotal = habits.length;
+      const habitsDone = habits.filter(h => h.done).length;
+      const habitsPercent = habitsTotal > 0 ? Math.round((habitsDone / habitsTotal) * 100) : 0;
+      const habitsClosed = habitsTotal > 0 && habitsDone === habitsTotal;
+
+      const tasksTotal = tasks.length;
+      const tasksDone = tasks.filter(t => t.done).length;
+      const tasksPercent = tasksTotal > 0 ? Math.round((tasksDone / tasksTotal) * 100) : 0;
+
+      const total = habitsTotal + tasksTotal;
+      const done = habitsDone + tasksDone;
+      const percent = total > 0 ? Math.round((done / total) * 100) : 0;
+      const isClosed = total > 0 && done === total;
+
+      return {
+        total, done, percent, isClosed,
+        habits, habitsTotal, habitsDone, habitsPercent, habitsClosed,
+        tasks, tasksTotal, tasksDone, tasksPercent,
+        note, hasNote
+      };
+    }
+
+    // =========================================================================
+    // 9. THEME MANAGEMENT
+    // =========================================================================
+    function applyTheme(theme) {
+      const htmlEl = document.documentElement;
+      const metaTheme = document.getElementById('meta-theme-color');
+      if (theme === 'dark') {
+        htmlEl.classList.add('dark');
+        if (metaTheme) metaTheme.setAttribute('content', '#0B0E14');
+      } else {
+        htmlEl.classList.remove('dark');
+        if (metaTheme) metaTheme.setAttribute('content', '#F8FAFC');
+      }
+    }
+
+    // =========================================================================
+    // 10. UI RENDERING
+    // =========================================================================
+    function populateDateSelectors() {
+      const selectMonth = document.getElementById('select-month');
+      const selectYear = document.getElementById('select-year');
+      if (!selectMonth || !selectYear) return;
+
+      if (selectMonth.options.length === 0) {
+        MONTH_NAMES.forEach((name, idx) => {
+          const opt = document.createElement('option');
+          opt.value = String(idx);
+          opt.textContent = name;
+          selectMonth.appendChild(opt);
+        });
+      }
+
+      const currentYear = todayDate.getFullYear();
+      const minYear = Math.min(currentYear - 5, viewYear - 2);
+      const maxYear = Math.max(currentYear + 5, viewYear + 2);
+      selectYear.innerHTML = '';
+      for (let y = minYear; y <= maxYear; y++) {
+        const opt = document.createElement('option');
+        opt.value = String(y);
+        opt.textContent = String(y);
+        selectYear.appendChild(opt);
+      }
+
+      selectMonth.value = String(viewMonth);
+      selectYear.value = String(viewYear);
+    }
+
+    function renderHeaderStats() {
+      let streak = 0;
+      let cursor = todayKey;
+      if (!getDayStats(cursor).isClosed) {
+        cursor = shiftDateKey(cursor, -1);
+      }
+      for (let i = 0; i < 3650; i++) {
+        if (getDayStats(cursor).isClosed) {
+          streak++;
+          cursor = shiftDateKey(cursor, -1);
+        } else {
+          break;
+        }
+      }
+
+      const daysInMonth = new Date(viewYear, viewMonth + 1, 0).getDate();
+      let monthClosed = 0;
+      for (let d = 1; d <= daysInMonth; d++) {
+        const key = formatDateKey(new Date(viewYear, viewMonth, d));
+        if (getDayStats(key).isClosed) monthClosed++;
+      }
+
+      const streakEl = document.getElementById('stat-streak');
+      const monthEl = document.getElementById('stat-month');
+      if (streakEl) streakEl.textContent = `${streak} дн.`;
+      if (monthEl) monthEl.textContent = `${monthClosed} дн.`;
+    }
+
+    function renderCalendar() {
+      populateDateSelectors();
+      const grid = document.getElementById('calendar-grid');
+      if (!grid) return;
+
+      const firstDayOfMonth = new Date(viewYear, viewMonth, 1);
+      const startWeekday = (firstDayOfMonth.getDay() + 6) % 7;
+      const daysInMonth = new Date(viewYear, viewMonth + 1, 0).getDate();
+      const prevMonthLastDate = new Date(viewYear, viewMonth, 0).getDate();
+      const totalCells = Math.ceil((startWeekday + daysInMonth) / 7) * 7;
+
+      const frag = document.createDocumentFragment();
+
+      for (let i = 0; i < totalCells; i++) {
+        let cellDate;
+        let isOtherMonth = false;
+
+        if (i < startWeekday) {
+          const dayNum = prevMonthLastDate - startWeekday + i + 1;
+          cellDate = new Date(viewYear, viewMonth - 1, dayNum);
+          isOtherMonth = true;
+        } else if (i >= startWeekday + daysInMonth) {
+          const dayNum = i - (startWeekday + daysInMonth) + 1;
+          cellDate = new Date(viewYear, viewMonth + 1, dayNum);
+          isOtherMonth = true;
+        } else {
+          const dayNum = i - startWeekday + 1;
+          cellDate = new Date(viewYear, viewMonth, dayNum);
+        }
+
+        const dateKey = formatDateKey(cellDate);
+        const dayNum = cellDate.getDate();
+        const isToday = dateKey === todayKey;
+        const isSelected = dateKey === selectedDateKey;
+        const stats = getDayStats(dateKey);
+
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.dataset.date = dateKey;
+
+        const classes = ['day-cell'];
+        if (isOtherMonth) classes.push('other-month');
+        if (stats.isClosed) classes.push('closed-day');
+        if (isSelected) classes.push('selected-day');
+        btn.className = classes.join(' ');
+
+        const oneOffFlagHtml = stats.tasksTotal > 0
+          ? `<span style="color: var(--red-500);" title="Разовые задачи: ${stats.tasksDone}/${stats.tasksTotal}">
+               <svg width="12" height="12" fill="currentColor" viewBox="0 0 24 24">
+                 <path d="M5 5a2 2 0 012-2h10a2 2 0 012 2v16l-7-3.5L5 21V5z" />
+               </svg>
+             </span>`
+          : '';
+
+        const noteIconHtml = stats.hasNote
+          ? `<span style="color: var(--blue-500);" title="Есть заметка дня">
+               <svg width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                 <path stroke-linecap="round" stroke-linejoin="round" d="M7 8h10M7 12h6m-6 4h8M5 4h14a2 2 0 012 2v12a2 2 0 01-2 2H5a2 2 0 01-2-2V6a2 2 0 012-2z" />
+               </svg>
+             </span>`
+          : '';
+
+        const closedStarHtml = stats.isClosed
+          ? `<span style="color: var(--yellow-500);" title="День закрыт на 100%">
+               <svg width="13" height="13" fill="currentColor" viewBox="0 0 24 24">
+                 <path d="M12 2l2.9 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l7.1-1.01L12 2z" />
+               </svg>
+             </span>`
+          : '';
+
+        const iconGroups = new Map();
+        for (const t of stats.tasks) {
+          const iconKey = normalizeTaskIcon(t.icon);
+          if (!iconKey) continue;
+          if (!iconGroups.has(iconKey)) {
+            iconGroups.set(iconKey, { titles: [], allDone: true });
+          }
+          const grp = iconGroups.get(iconKey);
+          grp.titles.push(t.title);
+          if (!t.done) grp.allDone = false;
+        }
+
+        let taskIconsHtml = '';
+        if (iconGroups.size > 0) {
+          const pills = [];
+          for (const [iconKey, info] of iconGroups.entries()) {
+            const meta = TASK_ICON_MAP[iconKey];
+            const tooltip = `${meta.label}: ${info.titles.join(', ')}`;
+            pills.push(`
+              <span class="mini-icon-pill ${meta.toneClass} ${info.allDone ? 'dimmed' : ''}" title="${escapeHtml(tooltip)}">
+                ${renderTaskIconSvg(iconKey, 11)}
+              </span>
+            `);
+          }
+          taskIconsHtml = `<div class="cell-task-icons">${pills.join('')}</div>`;
+        }
+
+        let barsHtml = '';
+        if (stats.habitsTotal > 0 || stats.tasksTotal > 0) {
+          const dailyBarClass = stats.habitsClosed ? 'fill-yellow' : 'fill-blue';
+          const dailyBarHtml = stats.habitsTotal > 0
+            ? `<div class="mini-track" title="Ежедневные: ${stats.habitsDone}/${stats.habitsTotal}">
+                 <div class="mini-fill ${dailyBarClass}" style="width: ${stats.habitsPercent}%;"></div>
+               </div>`
+            : '';
+
+          const tasksBarHtml = stats.tasksTotal > 0
+            ? `<div class="mini-track red-track" title="Разовые задачи: ${stats.tasksDone}/${stats.tasksTotal}">
+                 <div class="mini-fill fill-red" style="width: ${stats.tasksPercent}%;"></div>
+               </div>`
+            : '';
+
+          barsHtml = `<div class="cell-bars">${dailyBarHtml}${tasksBarHtml}</div>`;
+        }
+
+        btn.innerHTML = `
+          <div class="cell-top">
+            <span class="day-num ${isToday ? 'today-badge' : ''}">${dayNum}</span>
+            <div class="cell-indicators">
+              ${oneOffFlagHtml}
+              ${noteIconHtml}
+              ${closedStarHtml}
+            </div>
+          </div>
+          ${taskIconsHtml}
+          ${barsHtml}
+        `;
+
+        btn.addEventListener('click', () => {
+          selectedDateKey = dateKey;
+          editingTaskId = null;
+          if (isOtherMonth) {
+            viewYear = cellDate.getFullYear();
+            viewMonth = cellDate.getMonth();
+          }
+          renderAll();
+        });
+
+        frag.appendChild(btn);
+      }
+
+      grid.innerHTML = '';
+      grid.appendChild(frag);
+    }
+
+    function renderDayPanel() {
+      const dt = parseDateKey(selectedDateKey);
+      const stats = getDayStats(selectedDateKey);
+      const isToday = selectedDateKey === todayKey;
+
+      const dayTitle = document.getElementById('day-title');
+      const daySubtitle = document.getElementById('day-subtitle');
+      const todayPill = document.getElementById('day-today-pill');
+      const panelTodayBtn = document.getElementById('btn-panel-today');
+      const closedBadge = document.getElementById('day-closed-badge');
+
+      if (dayTitle) dayTitle.textContent = `${dt.getDate()} ${MONTH_NAMES_GEN[dt.getMonth()]}`;
+      if (daySubtitle) daySubtitle.textContent = `${WEEKDAY_NAMES[dt.getDay()]}, ${dt.getFullYear()}`;
+      if (todayPill) todayPill.classList.toggle('hidden', !isToday);
+      if (panelTodayBtn) panelTodayBtn.classList.toggle('hidden', isToday);
+      if (closedBadge) closedBadge.classList.toggle('hidden', !stats.isClosed);
+
+      const dailyProgText = document.getElementById('day-daily-progress-text');
+      const dailyProgBar = document.getElementById('day-daily-progress-bar');
+      if (dailyProgText) {
+        dailyProgText.textContent = stats.habitsTotal > 0
+          ? `${stats.habitsDone}/${stats.habitsTotal} (${stats.habitsPercent}%)`
+          : 'Нет на эту дату';
+      }
+      if (dailyProgBar) {
+        dailyProgBar.style.width = `${stats.habitsPercent}%`;
+        dailyProgBar.className = `progress-fill ${stats.habitsClosed ? 'fill-yellow' : 'fill-blue'}`;
+      }
+
+      const tasksProgWrap = document.getElementById('day-tasks-progress-wrap');
+      const tasksProgText = document.getElementById('day-tasks-progress-text');
+      const tasksProgBar = document.getElementById('day-tasks-progress-bar');
+      if (tasksProgWrap) tasksProgWrap.classList.toggle('hidden', stats.tasksTotal === 0);
+      if (tasksProgText) tasksProgText.textContent = `${stats.tasksDone}/${stats.tasksTotal} (${stats.tasksPercent}%)`;
+      if (tasksProgBar) tasksProgBar.style.width = `${stats.tasksPercent}%`;
+
+      const habitsList = document.getElementById('habits-list');
+      if (habitsList) {
+        if (stats.habits.length === 0) {
+          habitsList.innerHTML = `<div class="empty-box">На эту дату ежедневные ачивки ещё не были добавлены</div>`;
+        } else {
+          habitsList.innerHTML = '';
+          for (const habit of stats.habits) {
+            const row = document.createElement('button');
+            row.type = 'button';
+            row.className = `habit-row ${habit.done ? 'done' : ''}`;
+            row.innerHTML = `
+              <span class="checkbox-box ${habit.done ? 'check-pop' : ''}">
+                ${habit.done ? `<svg width="13" height="13" fill="none" stroke="currentColor" stroke-width="3" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" /></svg>` : ''}
+              </span>
+              <span class="item-content">
+                <span class="item-text ${habit.done ? 'done' : ''}">${escapeHtml(habit.title)}</span>
+                ${renderTimeBadgeHtml(habit.time)}
+                ${habit.isArchived ? `<span class="archive-tag">архив</span>` : ''}
+              </span>
+            `;
+            row.addEventListener('click', () => toggleHabitForDate(selectedDateKey, habit));
+            habitsList.appendChild(row);
+          }
+        }
+      }
+
+      const tasksList = document.getElementById('tasks-list');
+      if (tasksList) {
+        if (stats.tasks.length === 0) {
+          tasksList.innerHTML = `<div class="empty-box">Разовых задач на этот день нет</div>`;
+        } else {
+          tasksList.innerHTML = '';
+          for (const task of stats.tasks) {
+            const container = document.createElement('div');
+
+            if (editingTaskId === task.id) {
+              let draftIcon = normalizeTaskIcon(task.icon);
+              container.className = 'edit-card';
+              container.innerHTML = `
+                <input type="text" data-edit-task-title class="text-input text-input-sm" value="${escapeHtml(task.title)}" />
+                <div style="display: flex; flex-direction: column; gap: 6px;">
+                  <div class="picker-head">
+                    <span data-edit-icon-label>${draftIcon ? `Значок: ${escapeHtml(TASK_ICON_MAP[draftIcon].label)}` : 'Значок (необязательно)'}</span>
+                    <button type="button" data-clear-edit-task-icon class="clear-link">✕ Без значка</button>
+                  </div>
+                  <div data-edit-icon-buttons class="icon-picker-grid"></div>
+                </div>
+                <div class="edit-footer">
+                  <div class="time-inline">
+                    <span>Ориентир:</span>
+                    <input type="time" data-edit-task-time class="time-input" value="${escapeHtml(task.time || '')}" />
+                    <button type="button" data-clear-edit-task-time class="clear-link" title="Убрать время">✕</button>
+                  </div>
+                  <div style="display: flex; gap: 6px; margin-left: auto;">
+                    <button type="button" data-cancel-task-edit class="btn-secondary btn-sm">Отмена</button>
+                    <button type="button" data-save-task-edit class="btn-primary-red btn-sm">Сохранить</button>
+                  </div>
+                </div>
+              `;
+
+              const titleInput = container.querySelector('[data-edit-task-title]');
+              const timeInput = container.querySelector('[data-edit-task-time]');
+              const editIconButtonsWrap = container.querySelector('[data-edit-icon-buttons]');
+              const editIconLabel = container.querySelector('[data-edit-icon-label]');
+
+              const renderEditIcons = () => {
+                editIconButtonsWrap.innerHTML = '';
+                for (const item of TASK_ICONS) {
+                  const isActive = draftIcon === item.key;
+                  const iconBtn = document.createElement('button');
+                  iconBtn.type = 'button';
+                  iconBtn.title = item.label;
+                  iconBtn.className = `icon-choice-btn ${item.toneClass} ${isActive ? 'selected' : ''}`;
+                  iconBtn.innerHTML = renderTaskIconSvg(item.key, 15);
+                  iconBtn.addEventListener('click', () => {
+                    draftIcon = draftIcon === item.key ? null : item.key;
+                    editIconLabel.textContent = draftIcon ? `Значок: ${TASK_ICON_MAP[draftIcon].label}` : 'Значок (необязательно)';
+                    renderEditIcons();
+                  });
+                  editIconButtonsWrap.appendChild(iconBtn);
+                }
+              };
+              renderEditIcons();
+
+              container.querySelector('[data-clear-edit-task-icon]').addEventListener('click', () => {
+                draftIcon = null;
+                editIconLabel.textContent = 'Значок (необязательно)';
+                renderEditIcons();
+              });
+              container.querySelector('[data-clear-edit-task-time]').addEventListener('click', () => {
+                timeInput.value = '';
+              });
+              container.querySelector('[data-cancel-task-edit]').addEventListener('click', () => {
+                editingTaskId = null;
+                renderDayPanel();
+              });
+
+              const commitEdit = () => {
+                const nextTitle = titleInput.value.trim();
+                if (!nextTitle) return;
+                task.title = nextTitle;
+                task.time = normalizeTime(timeInput.value);
+                task.icon = draftIcon;
+                task.updatedAt = nowMs();
+                editingTaskId = null;
+                saveAndRender();
+                showToast('Задача обновлена', 'blue');
+              };
+
+              container.querySelector('[data-save-task-edit]').addEventListener('click', commitEdit);
+              titleInput.addEventListener('keydown', (ev) => {
+                if (ev.key === 'Enter') { ev.preventDefault(); commitEdit(); }
+                if (ev.key === 'Escape') { editingTaskId = null; renderDayPanel(); }
+              });
+
+              tasksList.appendChild(container);
+              setTimeout(() => titleInput.focus(), 0);
+              continue;
+            }
+
+            container.className = `task-row ${task.done ? 'done' : ''}`;
+            container.innerHTML = `
+              <button type="button" data-toggle-task class="checkbox-box ${task.done ? 'check-pop' : ''}" aria-label="Отметить задачу">
+                ${task.done ? `<svg width="13" height="13" fill="none" stroke="currentColor" stroke-width="3" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" /></svg>` : ''}
+              </button>
+              <button type="button" data-toggle-task-text class="item-content">
+                ${renderTaskIconBadgeHtml(task.icon, task.done)}
+                <span class="item-text ${task.done ? 'done' : ''}">${escapeHtml(task.title)}</span>
+                ${renderTimeBadgeHtml(task.time)}
+              </button>
+              <div class="row-actions">
+                <button type="button" data-edit-task class="row-action-btn edit" title="Редактировать / значок / время">
+                  <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z" />
+                  </svg>
+                </button>
+                <button type="button" data-delete-task class="row-action-btn del" title="Удалить задачу">
+                  <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+                  </svg>
+                </button>
+              </div>
+            `;
+
+            const handleToggle = () => toggleOneOffTask(selectedDateKey, task.id);
+            container.querySelector('[data-toggle-task]').addEventListener('click', handleToggle);
+            container.querySelector('[data-toggle-task-text]').addEventListener('click', handleToggle);
+            container.querySelector('[data-edit-task]').addEventListener('click', () => {
+              editingTaskId = task.id;
+              renderDayPanel();
+            });
+            container.querySelector('[data-delete-task]').addEventListener('click', () => {
+              deleteOneOffTask(selectedDateKey, task.id);
+            });
+
+            tasksList.appendChild(container);
+          }
+        }
+      }
+
+      const noteInput = document.getElementById('day-note-input');
+      if (noteInput && noteInput.dataset.boundDate !== selectedDateKey) {
+        noteInput.value = stats.note;
+        noteInput.dataset.boundDate = selectedDateKey;
+      } else if (noteInput && document.activeElement !== noteInput && noteInput.value !== stats.note) {
+        noteInput.value = stats.note;
+      }
+    }
+
+    function renderHabitsModal() {
+      const list = document.getElementById('modal-habits-list');
+      if (!list) return;
+
+      const currentToday = getTodayKey();
+      const activeHabits = state.habits.filter(h => !h.deletedAt || h.deletedAt > currentToday);
+
+      if (activeHabits.length === 0) {
+        list.innerHTML = `<div class="empty-box">Нет активных ежедневных ачивок. Добавьте первую выше!</div>`;
+        return;
+      }
+
+      list.innerHTML = '';
+      for (const habit of activeHabits) {
+        const card = document.createElement('div');
+
+        if (editingHabitId === habit.id) {
+          card.className = 'edit-card';
+          card.innerHTML = `
+            <input type="text" data-edit-habit-title class="text-input text-input-sm" value="${escapeHtml(habit.title)}" />
+            <div class="edit-footer">
+              <div class="time-inline">
+                <span>Ориентир:</span>
+                <input type="time" data-edit-habit-time class="time-input" value="${escapeHtml(habit.time || '')}" />
+                <button type="button" data-clear-edit-habit-time class="clear-link" title="Убрать время">✕</button>
+              </div>
+              <div style="display: flex; gap: 6px; margin-left: auto;">
+                <button type="button" data-cancel-habit-edit class="btn-secondary btn-sm">Отмена</button>
+                <button type="button" data-save-habit-edit class="btn-primary-red btn-sm">Сохранить</button>
+              </div>
+            </div>
+          `;
+
+          const titleInput = card.querySelector('[data-edit-habit-title]');
+          const timeInput = card.querySelector('[data-edit-habit-time]');
+          card.querySelector('[data-clear-edit-habit-time]').addEventListener('click', () => {
+            timeInput.value = '';
+          });
+          card.querySelector('[data-cancel-habit-edit]').addEventListener('click', () => {
+            editingHabitId = null;
+            renderHabitsModal();
+          });
+
+          const commitEdit = () => {
+            const newTitle = titleInput.value.trim();
+            if (!newTitle) return;
+            updateHabitFromToday(habit.id, newTitle, normalizeTime(timeInput.value));
+            editingHabitId = null;
+            renderHabitsModal();
+            saveAndRender();
+            showToast('Обновлено с сегодняшнего дня', 'blue');
+          };
+
+          card.querySelector('[data-save-habit-edit]').addEventListener('click', commitEdit);
+          titleInput.addEventListener('keydown', (ev) => {
+            if (ev.key === 'Enter') { ev.preventDefault(); commitEdit(); }
+            if (ev.key === 'Escape') { editingHabitId = null; renderHabitsModal(); }
+          });
+
+          list.appendChild(card);
+          setTimeout(() => titleInput.focus(), 0);
+          continue;
+        }
+
+        card.className = 'habit-manage-row';
+        card.innerHTML = `
+          <div class="item-content">
+            <span class="item-text">${escapeHtml(habit.title)}</span>
+            ${renderTimeBadgeHtml(habit.time)}
+          </div>
+          <div class="row-actions">
+            <button type="button" data-edit-habit class="row-action-btn edit" title="Изменить с сегодняшнего дня">
+              <svg width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z" />
+              </svg>
+            </button>
+            <button type="button" data-delete-habit class="row-action-btn del" title="Убрать с сегодняшнего дня (история сохранится)">
+              <svg width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+              </svg>
+            </button>
+          </div>
+        `;
+
+        card.querySelector('[data-edit-habit]').addEventListener('click', () => {
+          editingHabitId = habit.id;
+          renderHabitsModal();
+        });
+        card.querySelector('[data-delete-habit]').addEventListener('click', () => {
+          archiveHabitFromToday(habit.id);
+          renderHabitsModal();
+          saveAndRender();
+          showToast('Ачивка убрана с сегодняшнего дня', 'blue');
+        });
+
+        list.appendChild(card);
+      }
+    }
+
+    function renderAll() {
+      renderHeaderStats();
+      renderCalendar();
+      renderDayPanel();
+    }
+
+    function saveAndRender() {
+      persistState();
+      renderAll();
+    }
+
+    // =========================================================================
+    // 11. DATA MUTATIONS
+    // =========================================================================
+    function toggleHabitForDate(dateKey, habitItem) {
+      const wasClosed = getDayStats(dateKey).isClosed;
+      const dayRecord = ensureDayRecord(dateKey);
+      const ts = nowMs();
+
+      dayRecord.dailySnapshots[habitItem.id] = {
+        id: habitItem.id,
+        title: habitItem.title,
+        time: normalizeTime(habitItem.time),
+        done: !habitItem.done,
+        updatedAt: ts
+      };
+
+      saveAndRender();
+
+      const nowClosed = getDayStats(dateKey).isClosed;
+      if (!wasClosed && nowClosed) {
+        launchConfetti();
+        showToast('День закрыт на 100%!', 'yellow');
+      }
+    }
+
+    function updateHabitFromToday(habitId, newTitle, newTime) {
+      const tpl = state.habits.find(h => h.id === habitId);
+      if (!tpl) return;
+
+      const today = getTodayKey();
+      const ts = nowMs();
+      tpl.title = newTitle;
+      tpl.time = newTime;
+      tpl.updatedAt = ts;
+
+      if (!Array.isArray(tpl.titleHistory)) {
+        tpl.titleHistory = [{ date: tpl.createdAt, title: newTitle, time: newTime, updatedAt: ts }];
+      } else {
+        const existingTodayIdx = tpl.titleHistory.findIndex(e => e.date === today);
+        if (existingTodayIdx >= 0) {
+          tpl.titleHistory[existingTodayIdx] = { date: today, title: newTitle, time: newTime, updatedAt: ts };
+        } else {
+          tpl.titleHistory.push({ date: today, title: newTitle, time: newTime, updatedAt: ts });
+        }
+      }
+    }
+
+    function archiveHabitFromToday(habitId) {
+      const tpl = state.habits.find(h => h.id === habitId);
+      if (!tpl) return;
+      tpl.deletedAt = getTodayKey();
+      tpl.updatedAt = nowMs();
+    }
+
+    function addOneOffTask(dateKey, title, time, icon = null) {
+      const dayRecord = ensureDayRecord(dateKey);
+      dayRecord.tasks.push({
+        id: generateId('task'),
+        title,
+        time: normalizeTime(time),
+        icon: normalizeTaskIcon(icon),
+        done: false,
+        deleted: false,
+        updatedAt: nowMs()
+      });
+      saveAndRender();
+    }
+
+    function toggleOneOffTask(dateKey, taskId) {
+      const wasClosed = getDayStats(dateKey).isClosed;
+      const dayRecord = ensureDayRecord(dateKey);
+      const task = dayRecord.tasks.find(t => t.id === taskId && !t.deleted);
+      if (!task) return;
+
+      task.done = !task.done;
+      task.updatedAt = nowMs();
+      saveAndRender();
+
+      const nowClosed = getDayStats(dateKey).isClosed;
+      if (!wasClosed && nowClosed) {
+        launchConfetti();
+        showToast('День закрыт на 100%!', 'yellow');
+      }
+    }
+
+    function deleteOneOffTask(dateKey, taskId) {
+      const dayRecord = ensureDayRecord(dateKey);
+      const task = dayRecord.tasks.find(t => t.id === taskId);
+      if (task) {
+        task.deleted = true;
+        task.updatedAt = nowMs();
+      }
+      if (editingTaskId === taskId) {
+        editingTaskId = null;
+      }
+      saveAndRender();
+      showToast('Задача удалена', 'red');
+    }
+
+    // =========================================================================
+    // 12. EVENT LISTENERS & MODALS
+    // =========================================================================
+    document.getElementById('btn-theme').addEventListener('click', () => {
+      state.theme = state.theme === 'dark' ? 'light' : 'dark';
+      applyTheme(state.theme);
+      persistState();
+    });
+
+    document.getElementById('btn-prev-month').addEventListener('click', () => {
+      viewMonth--;
+      if (viewMonth < 0) { viewMonth = 11; viewYear--; }
+      renderHeaderStats();
+      renderCalendar();
+    });
+
+    document.getElementById('btn-next-month').addEventListener('click', () => {
+      viewMonth++;
+      if (viewMonth > 11) { viewMonth = 0; viewYear++; }
+      renderHeaderStats();
+      renderCalendar();
+    });
+
+    document.getElementById('select-month').addEventListener('change', (e) => {
+      viewMonth = Number(e.target.value);
+      renderHeaderStats();
+      renderCalendar();
+    });
+
+    document.getElementById('select-year').addEventListener('change', (e) => {
+      viewYear = Number(e.target.value);
+      renderHeaderStats();
+      renderCalendar();
+    });
+
+    function jumpToToday() {
+      todayKey = getTodayKey();
+      todayDate = parseDateKey(todayKey);
+      viewYear = todayDate.getFullYear();
+      viewMonth = todayDate.getMonth();
+      selectedDateKey = todayKey;
+      editingTaskId = null;
+      renderAll();
+    }
+    document.getElementById('btn-today').addEventListener('click', jumpToToday);
+    document.getElementById('btn-panel-today').addEventListener('click', jumpToToday);
+
+    // Quick-Add One-Off Task: Icon + Time Pickers
+    const newTaskTimeRow = document.getElementById('new-task-time-row');
+    const newTaskTimeInput = document.getElementById('input-new-task-time');
+    const btnToggleNewTaskTime = document.getElementById('btn-toggle-new-task-time');
+
+    const newTaskIconRow = document.getElementById('new-task-icon-row');
+    const newTaskIconButtons = document.getElementById('new-task-icon-buttons');
+    const newTaskIconLabel = document.getElementById('new-task-icon-label');
+    const btnToggleNewTaskIcon = document.getElementById('btn-toggle-new-task-icon');
+    let newTaskSelectedIcon = null;
+
+    const DEFAULT_ICON_BTN_SVG = `
+      <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+        <path stroke-linecap="round" stroke-linejoin="round" d="M7 7h.01M7 3h5c.512 0 1.024.195 1.414.586l7 7a2 2 0 010 2.828l-7 7a2 2 0 01-2.828 0l-7-7A1.994 1.994 0 013 12V7a4 4 0 014-4z" />
+      </svg>
+    `;
+
+    function renderNewTaskIconPicker() {
+      const meta = newTaskSelectedIcon ? TASK_ICON_MAP[newTaskSelectedIcon] : null;
+      newTaskIconLabel.textContent = meta ? `Значок: ${meta.label}` : 'Значок (необязательно)';
+
+      btnToggleNewTaskIcon.innerHTML = meta ? renderTaskIconSvg(meta.key, 16) : DEFAULT_ICON_BTN_SVG;
+      btnToggleNewTaskIcon.classList.toggle('active-red', Boolean(meta));
+
+      newTaskIconButtons.innerHTML = '';
+      for (const item of TASK_ICONS) {
+        const isActive = newTaskSelectedIcon === item.key;
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.title = item.label;
+        btn.className = `icon-choice-btn ${item.toneClass} ${isActive ? 'selected' : ''}`;
+        btn.innerHTML = renderTaskIconSvg(item.key, 15);
+        btn.addEventListener('click', () => {
+          newTaskSelectedIcon = newTaskSelectedIcon === item.key ? null : item.key;
+          renderNewTaskIconPicker();
+        });
+        newTaskIconButtons.appendChild(btn);
+      }
+    }
+    renderNewTaskIconPicker();
+
+    btnToggleNewTaskIcon.addEventListener('click', () => {
+      newTaskIconRow.classList.toggle('hidden');
+    });
+
+    document.getElementById('btn-clear-new-task-icon').addEventListener('click', () => {
+      newTaskSelectedIcon = null;
+      newTaskIconRow.classList.add('hidden');
+      renderNewTaskIconPicker();
+    });
+
+    function syncTaskTimeToggleVisual() {
+      const hasTime = Boolean(normalizeTime(newTaskTimeInput.value));
+      btnToggleNewTaskTime.classList.toggle('active-blue', hasTime);
+    }
+
+    btnToggleNewTaskTime.addEventListener('click', () => {
+      const wasHidden = newTaskTimeRow.classList.contains('hidden');
+      newTaskTimeRow.classList.toggle('hidden');
+      if (wasHidden) newTaskTimeInput.focus();
+    });
+
+    newTaskTimeInput.addEventListener('input', syncTaskTimeToggleVisual);
+
+    document.getElementById('btn-clear-new-task-time').addEventListener('click', () => {
+      newTaskTimeInput.value = '';
+      newTaskTimeRow.classList.add('hidden');
+      syncTaskTimeToggleVisual();
+    });
+
+    document.getElementById('form-add-task').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const input = document.getElementById('input-new-task');
+      const title = input.value.trim();
+      if (!title) return;
+
+      addOneOffTask(selectedDateKey, title, normalizeTime(newTaskTimeInput.value), newTaskSelectedIcon);
+
+      input.value = '';
+      newTaskTimeInput.value = '';
+      newTaskTimeRow.classList.add('hidden');
+      syncTaskTimeToggleVisual();
+
+      newTaskSelectedIcon = null;
+      newTaskIconRow.classList.add('hidden');
+      renderNewTaskIconPicker();
+    });
+
+    // Day Note autosave
+    let noteSaveTimer = null;
+    let noteStatusFadeTimer = null;
+    const dayNoteInput = document.getElementById('day-note-input');
+    const noteSaveStatus = document.getElementById('note-save-status');
+
+    dayNoteInput.addEventListener('input', () => {
+      const targetKey = selectedDateKey;
+      const dayRecord = ensureDayRecord(targetKey);
+      const hadNoteBefore = dayRecord.note.trim().length > 0;
+      dayRecord.note = dayNoteInput.value;
+      dayRecord.noteUpdatedAt = nowMs();
+      const hasNoteNow = dayRecord.note.trim().length > 0;
+
+      if (hadNoteBefore !== hasNoteNow) {
+        renderCalendar();
+      }
+
+      clearTimeout(noteSaveTimer);
+      noteSaveTimer = setTimeout(() => {
+        persistState();
+        if (noteSaveStatus) {
+          noteSaveStatus.classList.add('visible');
+          clearTimeout(noteStatusFadeTimer);
+          noteStatusFadeTimer = setTimeout(() => {
+            noteSaveStatus.classList.remove('visible');
+          }, 1500);
+        }
+      }, 400);
+    });
+
+    // Modal: Manage Daily Habits
+    const modalHabits = document.getElementById('modal-habits');
+    const newHabitTimeInput = document.getElementById('input-new-habit-time');
+
+    function openHabitsModal() {
+      editingHabitId = null;
+      renderHabitsModal();
+      modalHabits.classList.remove('hidden');
+    }
+    function closeHabitsModal() {
+      editingHabitId = null;
+      modalHabits.classList.add('hidden');
+    }
+
+    document.getElementById('btn-manage-habits').addEventListener('click', openHabitsModal);
+    document.getElementById('close-modal-habits').addEventListener('click', closeHabitsModal);
+    modalHabits.addEventListener('click', (e) => {
+      if (e.target === modalHabits) closeHabitsModal();
+    });
+
+    document.getElementById('btn-clear-new-habit-time').addEventListener('click', () => {
+      newHabitTimeInput.value = '';
+    });
+
+    document.getElementById('form-add-habit').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const input = document.getElementById('input-new-habit');
+      const title = input.value.trim();
+      if (!title) return;
+
+      const today = getTodayKey();
+      const time = normalizeTime(newHabitTimeInput.value);
+      const ts = nowMs();
+      state.habits.push({
+        id: generateId('habit'),
+        title,
+        time,
+        createdAt: today,
+        deletedAt: null,
+        updatedAt: ts,
+        titleHistory: [{ date: today, title, time, updatedAt: ts }]
+      });
+
+      input.value = '';
+      newHabitTimeInput.value = '';
+      renderHabitsModal();
+      saveAndRender();
+      showToast('Ачивка добавлена с сегодняшнего дня', 'blue');
+    });
+
+    // Modal: Storage, Local File & Sync
+    const modalBackup = document.getElementById('modal-backup');
+    const tabBtnLocal = document.getElementById('tab-btn-local');
+    const tabBtnCloud = document.getElementById('tab-btn-cloud');
+    const tabPanelLocal = document.getElementById('tab-panel-local');
+    const tabPanelCloud = document.getElementById('tab-panel-cloud');
+    const syncProviderSelect = document.getElementById('sync-provider');
+    const syncGistFields = document.getElementById('sync-gist-fields');
+    const syncCustomFields = document.getElementById('sync-custom-fields');
+
+    function switchStorageTab(tabName) {
+      const isLocal = tabName === 'local';
+      tabBtnLocal.classList.toggle('active', isLocal);
+      tabBtnCloud.classList.toggle('active', !isLocal);
+      tabPanelLocal.classList.toggle('hidden', !isLocal);
+      tabPanelCloud.classList.toggle('hidden', isLocal);
+    }
+
+    tabBtnLocal.addEventListener('click', () => switchStorageTab('local'));
+    tabBtnCloud.addEventListener('click', () => switchStorageTab('cloud'));
+
+    function syncProviderFieldsVisibility() {
+      const val = syncProviderSelect.value;
+      syncGistFields.classList.toggle('hidden', val !== 'gist');
+      syncCustomFields.classList.toggle('hidden', val !== 'custom');
+    }
+
+    syncProviderSelect.addEventListener('change', syncProviderFieldsVisibility);
+
+    function updateSyncInfoUI() {
+      const infoEl = document.getElementById('sync-last-info');
+      if (!infoEl) return;
+      if (syncConfig.provider === 'none') {
+        infoEl.textContent = 'Синхронизация выключена — программа работает 100% локально.';
+      } else if (syncConfig.lastSyncedAt) {
+        const dt = new Date(syncConfig.lastSyncedAt);
+        infoEl.textContent = `Последняя синхронизация: ${dt.toLocaleString('ru-RU')}`;
+      } else {
+        infoEl.textContent = 'Настройки сохранены — нажмите «Синхронизировать».';
+      }
+    }
+
+    function openBackupModal(initialTab = 'local') {
+      switchStorageTab(initialTab);
+      syncProviderSelect.value = syncConfig.provider || 'none';
+      document.getElementById('input-gist-token').value = syncConfig.gistToken || '';
+      document.getElementById('input-gist-id').value = syncConfig.gistId || '';
+      document.getElementById('input-custom-url').value = syncConfig.customUrl || '';
+      document.getElementById('input-custom-token').value = syncConfig.customToken || '';
+      syncProviderFieldsVisibility();
+      updateSyncInfoUI();
+
+      if (!tauriInvoke) {
+        const fsControls = document.getElementById('fs-api-controls');
+        if (fsControls) {
+          fsControls.classList.toggle('hidden', typeof window.showSaveFilePicker !== 'function');
+        }
+      }
+
+      modalBackup.classList.remove('hidden');
+    }
+
+    function closeBackupModal() {
+      modalBackup.classList.add('hidden');
+    }
+
+    document.getElementById('btn-backup').addEventListener('click', () => openBackupModal('local'));
+    document.getElementById('btn-sync-status').addEventListener('click', () => openBackupModal('local'));
+    document.getElementById('close-modal-backup').addEventListener('click', closeBackupModal);
+    modalBackup.addEventListener('click', (e) => {
+      if (e.target === modalBackup) closeBackupModal();
+    });
+
+    // Native Windows Desktop: Open data folder in Windows Explorer
+    document.getElementById('btn-open-data-folder').addEventListener('click', async () => {
+      if (!tauriInvoke) return;
+      try {
+        await tauriInvoke('open_data_folder');
+      } catch {
+        showToast('Не удалось открыть папку', 'red');
+      }
+    });
+
+    // Browser-only File System Access API handlers
+    const fileLinkStatus = document.getElementById('file-link-status');
+
+    document.getElementById('btn-link-file').addEventListener('click', async () => {
+      try {
+        const handle = await window.showSaveFilePicker({
+          suggestedName: 'daymark-data.json',
+          types: [{ description: 'DayMark JSON Database', accept: { 'application/json': ['.json'] } }]
+        });
+        linkedFileHandle = handle;
+        await writeToLinkedFile();
+        fileLinkStatus.textContent = `Привязан файл: ${handle.name} (автосохранение активно)`;
+        updateDefaultStatusBadge();
+        showToast(`Файл ${handle.name} привязан`, 'blue');
+      } catch (err) {
+        if (err && err.name !== 'AbortError') {
+          showToast('Используйте кнопку «Скачать резервную копию»', 'yellow');
+        }
+      }
+    });
+
+    document.getElementById('btn-open-file').addEventListener('click', async () => {
+      try {
+        const [handle] = await window.showOpenFilePicker({
+          types: [{ description: 'DayMark JSON Database', accept: { 'application/json': ['.json'] } }]
+        });
+        const file = await handle.getFile();
+        const text = await file.text();
+        const parsed = JSON.parse(text);
+        if (Array.isArray(parsed.habits) && parsed.days && typeof parsed.days === 'object') {
+          linkedFileHandle = handle;
+          state = normalizeStateObject(parsed);
+          applyTheme(state.theme);
+          saveAndRender();
+          fileLinkStatus.textContent = `Привязан файл: ${handle.name} (автосохранение активно)`;
+          updateDefaultStatusBadge();
+          showToast(`Загружено из ${handle.name}`, 'blue');
+        } else {
+          showToast('Неверный формат файла DayMark', 'red');
+        }
+      } catch (err) {
+        if (err && err.name !== 'AbortError') {
+          showToast('Не удалось открыть файл', 'red');
+        }
+      }
+    });
+
+    // Save & Test Sync Config
+    document.getElementById('btn-save-sync-config').addEventListener('click', () => {
+      syncConfig.provider = syncProviderSelect.value;
+      syncConfig.gistToken = document.getElementById('input-gist-token').value.trim();
+      syncConfig.gistId = document.getElementById('input-gist-id').value.trim();
+      syncConfig.customUrl = document.getElementById('input-custom-url').value.trim();
+      syncConfig.customToken = document.getElementById('input-custom-token').value.trim();
+      saveSyncConfig();
+      updateSyncInfoUI();
+      updateDefaultStatusBadge();
+      showToast('Настройки синхронизации сохранены', 'blue');
+    });
+
+    document.getElementById('btn-sync-now').addEventListener('click', () => {
+      syncConfig.provider = syncProviderSelect.value;
+      syncConfig.gistToken = document.getElementById('input-gist-token').value.trim();
+      syncConfig.gistId = document.getElementById('input-gist-id').value.trim();
+      syncConfig.customUrl = document.getElementById('input-custom-url').value.trim();
+      syncConfig.customToken = document.getElementById('input-custom-token').value.trim();
+      saveSyncConfig();
+      runCloudSync(true);
+    });
+
+    // Standard Backup Export / Import
+    document.getElementById('btn-export-json').addEventListener('click', () => {
+      const payload = JSON.stringify({
+        exportedAt: new Date().toISOString(),
+        ...state
+      }, null, 2);
+      const blob = new Blob([payload], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `daymark-backup-${getTodayKey()}.json`;
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast('Резервная копия скачана', 'blue');
+    });
+
+    document.getElementById('input-import-file').addEventListener('change', (e) => {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (ev) => {
+        try {
+          const parsed = JSON.parse(ev.target.result);
+          if (Array.isArray(parsed.habits) && parsed.days && typeof parsed.days === 'object') {
+            state = normalizeStateObject(parsed);
+            applyTheme(state.theme);
+            saveAndRender();
+            closeBackupModal();
+            showToast('Данные восстановлены', 'blue');
+          } else {
+            showToast('Неверный формат файла резервной копии', 'red');
+          }
+        } catch {
+          showToast('Ошибка чтения файла резервной копии', 'red');
+        }
+      };
+      reader.readAsText(file);
+      e.target.value = '';
+    });
+
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') {
+        if (!modalHabits.classList.contains('hidden')) closeHabitsModal();
+        if (!modalBackup.classList.contains('hidden')) closeBackupModal();
+      }
+    });
+
+    // =========================================================================
+    // 13. BOOTSTRAP
+    // =========================================================================
+    async function init() {
+      loadBrowserLocalState();
+      if (tauriInvoke) {
+        await loadNativeDesktopState();
+      }
+      applyTheme(state.theme);
+      updateTimezoneDisplay();
+      initEnvironmentUI();
+      updateDefaultStatusBadge();
+      renderAll();
+
+      if (syncConfig.provider !== 'none' && navigator.onLine) {
+        runCloudSync(false);
+      }
+    }
+
+    init();
+  })();
+  </script>
+</body>
+</html>
