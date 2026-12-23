@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <meta name="theme-color" content="#0B0E14" id="meta-theme-color" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-title" content="DayMark" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <title>DayMark — Календарь задач и ачивок</title>
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%23DC2626'/%3E%3Cpath d='M18 33l9 9 19-20' fill='none' stroke='%23ffffff' stroke-width='7' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E" />
@@ -1775,7 +1776,7 @@
       <div class="modal-header">
         <div>
           <h3 class="modal-title">Хранилище и синхронизация</h3>
-          <p class="modal-desc">100% оффлайн на ПК + готовый мост для iPhone / Telegram</p>
+          <p class="modal-desc">100% оффлайн на ПК + синхронизация с iPhone / Telegram</p>
         </div>
         <button id="close-modal-backup" type="button" class="modal-close" aria-label="Закрыть">
           <svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
@@ -1898,7 +1899,7 @@
     <span id="toast-msg">Сохранено</span>
   </div>
 
-  <!-- Application Script (100% Standalone Offline-First + Native Windows Tauri Bridge) -->
+  <!-- Application Script (100% Standalone Offline-First + Portable Windows Tauri Bridge + iOS Offline Cache) -->
   <script>
   (() => {
     'use strict';
@@ -1909,12 +1910,17 @@
     const LOCAL_STORAGE_KEY = 'daymark_tracker_state_v3';
     const SYNC_CONFIG_KEY = 'daymark_sync_config_v1';
 
-    // Native Windows (.exe) Tauri v2 Bridge (null when opened in a regular browser)
+    // Native Windows (.exe) Tauri v2 Bridge (null when opened in a regular browser/iPhone)
     const tauriInvoke = (window.__TAURI__ && window.__TAURI__.core && typeof window.__TAURI__.core.invoke === 'function')
       ? window.__TAURI__.core.invoke
       : null;
 
     let nativeDataPath = '';
+
+    // Register optional offline Service Worker when hosted on HTTPS (iPhone PWA / GitHub Pages)
+    if (!tauriInvoke && 'serviceWorker' in navigator && location.protocol === 'https:') {
+      navigator.serviceWorker.register('./sw.js').catch(() => {});
+    }
 
     const MONTH_NAMES = [
       'Январь', 'Февраль', 'Март', 'Апрель', 'Май', 'Июнь',
@@ -2403,7 +2409,7 @@
     }
 
     // =========================================================================
-    // 5. LOCAL STORAGE, NATIVE WINDOWS FILE & OPTIONAL CLOUD SYNC
+    // 5. LOCAL STORAGE, PORTABLE WINDOWS FILE & OPTIONAL CLOUD SYNC
     // =========================================================================
     function setSyncBadge(dotColor, text, pulse = false) {
       const dot = document.getElementById('sync-dot');
@@ -2420,7 +2426,7 @@
         } else if (linkedFileHandle) {
           setSyncBadge('blue', `Файл: ${linkedFileHandle.name}`);
         } else {
-          setSyncBadge('blue', 'Оффлайн • ПК');
+          setSyncBadge('blue', 'Оффлайн');
         }
         return;
       }
@@ -2471,7 +2477,6 @@
             localStorage.setItem(LOCAL_STORAGE_KEY, JSON.stringify(state));
           } catch {}
         } else {
-          // First run of the Windows app: create the clean data file immediately
           await writeToNativeDesktopFile();
         }
       } catch (err) {
@@ -2695,10 +2700,10 @@
 
       if (tauriInvoke) {
         if (storageDesc) {
-          storageDesc.innerHTML = '<strong>Прямое сохранение на диск Windows:</strong> вся история хранится в одном компактном текстовом файле. Запись происходит только в момент твоего клика или сохранения заметки.';
+          storageDesc.innerHTML = '<strong>Портативное сохранение на Windows:</strong> вся история лежит в одном компактном файле рядом с <code>DayMark.exe</code>. Запись идёт только в момент клика или сохранения заметки.';
         }
         if (fileLinkStatus) {
-          fileLinkStatus.textContent = 'Файл с твоей историей на SSD:';
+          fileLinkStatus.textContent = 'Файл с твоей историей на диске:';
         }
         if (nativePathBox && nativeDataPath) {
           nativePathBox.textContent = nativeDataPath;
@@ -2707,7 +2712,7 @@
         if (openFolderBtn) openFolderBtn.classList.remove('hidden');
         if (fsControls) fsControls.classList.add('hidden');
         if (statusEl) {
-          statusEl.textContent = 'Среда: Нативное приложение Windows 11 (100% оффлайн)';
+          statusEl.textContent = 'Среда: Портативное приложение Windows 11 (100% оффлайн)';
         }
         return;
       }
@@ -2726,8 +2731,11 @@
         console.warn('Telegram bridge init skipped:', err);
       }
 
+      const isStandaloneIos = window.navigator.standalone === true || window.matchMedia('(display-mode: standalone)').matches;
       if (statusEl) {
-        statusEl.textContent = 'Среда: Автономная веб-версия (готова к Windows и Telegram)';
+        statusEl.textContent = isStandaloneIos
+          ? 'Среда: Установленное веб-приложение (iPhone / оффлайн готов)'
+          : 'Среда: Автономная веб-версия (готова к Windows, iPhone и Telegram)';
       }
     }
 
