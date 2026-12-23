@@ -1381,12 +1381,30 @@
       gap: 8px;
     }
 
-    .force-sync-box {
+    .advanced-sync-details {
       padding-top: 10px;
       border-top: 1px solid var(--border);
+    }
+
+    .advanced-sync-summary {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text-muted);
+      cursor: pointer;
+      user-select: none;
+      list-style: none;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .advanced-sync-summary::-webkit-details-marker { display: none; }
+    .advanced-sync-summary:hover { color: var(--text-secondary); }
+
+    .advanced-sync-body {
+      margin-top: 10px;
       display: flex;
       flex-direction: column;
-      gap: 7px;
+      gap: 8px;
     }
 
     .force-sync-hint {
@@ -1533,7 +1551,7 @@
         </div>
 
         <!-- Storage & Sync Status Chip -->
-        <button id="btn-sync-status" type="button" class="info-chip sync-chip" title="Где лежат данные и настройки синхронизации">
+        <button id="btn-sync-status" type="button" class="info-chip sync-chip" title="Где лежат данные и настройки автосинхронизации">
           <span id="sync-dot" class="status-dot blue"></span>
           <span id="sync-text">Оффлайн • ПК</span>
         </button>
@@ -1784,13 +1802,13 @@
     </div>
   </div>
 
-  <!-- MODAL: Local Storage, Backup & Offline-First Sync (Windows 11 + iPhone / Telegram) -->
+  <!-- MODAL: Local Storage, Backup & Live Offline-First Sync -->
   <div id="modal-backup" class="modal-backdrop hidden">
     <div class="modal-dialog">
       <div class="modal-header">
         <div>
           <h3 class="modal-title">Хранилище и синхронизация</h3>
-          <p class="modal-desc">100% оффлайн на ПК + синхронизация с iPhone / Telegram</p>
+          <p class="modal-desc">100% оффлайн на ПК + живая автосинхронизация с iPhone</p>
         </div>
         <button id="close-modal-backup" type="button" class="modal-close" aria-label="Закрыть">
           <svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
@@ -1810,7 +1828,7 @@
         <div id="tab-panel-local" style="display: flex; flex-direction: column; gap: 12px;">
           <div class="info-box">
             <div id="storage-mode-desc">
-              <strong>Автосохранение на диске:</strong> все изменения пишутся локально, без фоновых служб и лишних обращений к SSD.
+              <strong>Автосохранение на диске:</strong> все изменения пишутся локально только в момент реального изменения — ноль лишних записей на SSD.
             </div>
             <div id="file-link-status" style="margin-top: 8px; font-weight: 600; color: var(--blue-soft-text);">Локальное хранилище активно</div>
             <code id="native-path-box" class="path-code hidden"></code>
@@ -1856,10 +1874,10 @@
           </label>
         </div>
 
-        <!-- TAB 2: Offline-First Cloud Sync (GitHub Gist / Custom REST + Telegram Mini App) -->
+        <!-- TAB 2: Live Offline-First Cloud Sync (GitHub Gist / Custom REST) -->
         <div id="tab-panel-cloud" class="hidden" style="display: flex; flex-direction: column; gap: 12px;">
           <div class="info-box blue-box">
-            <strong>Умная синхронизация (Offline-First):</strong> программа всегда работает локально даже без интернета. Когда сеть появляется, она аккуратно объединяет отметки с ПК и iPhone (Telegram), ничего не перезатирая.
+            <strong>Живая автосинхронизация:</strong> любое действие на ПК или iPhone отправляется автоматически, а второе устройство само подхватывает обновление за ~3–4 секунды (без перезапуска и кнопок). При пропадании сети правки копятся локально и сами улетят при восстановлении интернета.
             <div id="tg-status-pill" style="margin-top: 6px; font-size: 11px; color: var(--text-secondary);">Среда: Автономное приложение</div>
           </div>
 
@@ -1879,7 +1897,7 @@
               <input id="input-gist-token" type="password" class="text-input text-input-sm" placeholder="ghp_..." autocomplete="off" />
             </div>
             <div class="field-group">
-              <label class="field-label" for="input-gist-id">ID Gist (оставьте пустым — создастся сам при первом синке)</label>
+              <label class="field-label" for="input-gist-id">ID Gist (оставьте пустым — создастся сам при первом подключении)</label>
               <input id="input-gist-id" type="text" class="text-input text-input-sm" placeholder="Например: a1b2c3d4e5f6..." autocomplete="off" />
             </div>
           </div>
@@ -1899,17 +1917,20 @@
           <div id="sync-last-info" style="font-size: 12px; color: var(--text-secondary);">Синхронизация не настроена</div>
 
           <div class="btn-row-2">
-            <button id="btn-save-sync-config" type="button" class="btn-blue">Сохранить настройки</button>
-            <button id="btn-sync-now" type="button" class="btn-secondary">Синхронизировать</button>
+            <button id="btn-save-sync-config" type="button" class="btn-blue">Сохранить и включить</button>
+            <button id="btn-sync-now" type="button" class="btn-secondary">Проверить сейчас</button>
           </div>
 
-          <div class="force-sync-box">
-            <div class="force-sync-hint">Если нужно разово выровнять устройства без слияния (например, отправить эталон с ПК и забрать на iPhone):</div>
-            <div class="btn-row-2">
-              <button id="btn-sync-push-force" type="button" class="btn-secondary btn-sm" title="Перезаписать облако точными данными с этого устройства">Отправить с этого устр.</button>
-              <button id="btn-sync-pull-force" type="button" class="btn-secondary btn-sm" title="Заменить данные на этом устройстве точной копией из облака">Загрузить из облака</button>
+          <details class="advanced-sync-details">
+            <summary class="advanced-sync-summary">▸ Дополнительно: ручная перезапись (на крайний случай)</summary>
+            <div class="advanced-sync-body">
+              <div class="force-sync-hint">Обычно эти кнопки не нужны — автосинхронизация сама объединяет правки. Используйте только если хотите полностью заменить копию в облаке или на этом устройстве.</div>
+              <div class="btn-row-2">
+                <button id="btn-sync-push-force" type="button" class="btn-secondary btn-sm">Заменить облако этим устр.</button>
+                <button id="btn-sync-pull-force" type="button" class="btn-secondary btn-sm">Заменить это устр. облаком</button>
+              </div>
             </div>
-          </div>
+          </details>
         </div>
       </div>
     </div>
@@ -1921,7 +1942,7 @@
     <span id="toast-msg">Сохранено</span>
   </div>
 
-  <!-- Application Script (100% Standalone Offline-First + Portable Windows Tauri Bridge + iOS Offline Cache) -->
+  <!-- Application Script (100% Standalone Offline-First + Portable Windows Tauri Bridge + Live Auto-Sync) -->
   <script>
   (() => {
     'use strict';
@@ -1931,6 +1952,9 @@
     // =========================================================================
     const LOCAL_STORAGE_KEY = 'daymark_tracker_state_v3';
     const SYNC_CONFIG_KEY = 'daymark_sync_config_v1';
+    const LIVE_POLL_INTERVAL_MS = 4000;
+    const PUSH_DEBOUNCE_FAST_MS = 350;
+    const PUSH_DEBOUNCE_NOTE_MS = 900;
 
     // Native Windows (.exe) Tauri v2 Bridge (null when opened in a regular browser/iPhone)
     const tauriInvoke = (window.__TAURI__ && window.__TAURI__.core && typeof window.__TAURI__.core.invoke === 'function')
@@ -2196,8 +2220,6 @@
     let todayDate = parseDateKey(todayKey);
 
     function createInitialHabits(startDateKey) {
-      // updatedAt: 0 + isDefault: true guarantees untouched defaults on a fresh device
-      // NEVER overwrite real user-configured habits during first sync!
       return [
         {
           id: 'h_default_1',
@@ -2313,12 +2335,15 @@
 
       const days = {};
       if (raw?.days && typeof raw.days === 'object') {
-        for (const [dateKey, dayVal] of Object.entries(raw.days)) {
+        const sortedDateKeys = Object.keys(raw.days).sort();
+        for (const dateKey of sortedDateKeys) {
+          const dayVal = raw.days[dateKey];
           if (!/^\d{4}-\d{2}-\d{2}$/.test(dateKey) || !dayVal || typeof dayVal !== 'object') continue;
 
           const snapshots = {};
           if (dayVal.dailySnapshots && typeof dayVal.dailySnapshots === 'object') {
-            for (const [hId, snap] of Object.entries(dayVal.dailySnapshots)) {
+            for (const hId of Object.keys(dayVal.dailySnapshots).sort()) {
+              const snap = dayVal.dailySnapshots[hId];
               if (!snap || typeof snap !== 'object') continue;
               snapshots[hId] = {
                 id: String(snap.id || hId),
@@ -2371,6 +2396,14 @@
       };
     }
 
+    function getSyncDataFingerprint(s) {
+      const norm = normalizeStateObject(s);
+      return JSON.stringify({
+        habits: norm.habits,
+        days: norm.days
+      });
+    }
+
     function ensureDayRecord(dateKey) {
       if (!state.days[dateKey]) {
         state.days[dateKey] = {
@@ -2394,7 +2427,6 @@
       const local = normalizeStateObject(localRaw);
       const remote = normalizeStateObject(remoteRaw);
 
-      // Fresh untouched device cleanly adopts real data from the cloud
       if (local.isPristine && !remote.isPristine) {
         return {
           ...remote,
@@ -2422,7 +2454,6 @@
         const lIsDef = isUntouchedDefaultHabit(lh);
         const rIsDef = isUntouchedDefaultHabit(rh);
 
-        // Untouched default habit NEVER overrides a customized/deleted habit
         if (lIsDef && !rIsDef) {
           habitMap.set(rh.id, rh);
           continue;
@@ -2460,7 +2491,7 @@
         });
       }
 
-      const allDates = new Set([...Object.keys(local.days), ...Object.keys(remote.days)]);
+      const allDates = Array.from(new Set([...Object.keys(local.days), ...Object.keys(remote.days)])).sort();
       const mergedDays = {};
 
       for (const dateKey of allDates) {
@@ -2502,7 +2533,7 @@
       return {
         schemaVersion: 4,
         isPristine: Boolean(local.isPristine && remote.isPristine),
-        updatedAt: Math.max(local.updatedAt || 0, remote.updatedAt || 0, nowMs()),
+        updatedAt: Math.max(local.updatedAt || 0, remote.updatedAt || 0),
         habits: Array.from(habitMap.values()),
         days: mergedDays,
         theme: local.theme
@@ -2510,7 +2541,7 @@
     }
 
     // =========================================================================
-    // 5. LOCAL STORAGE, PORTABLE WINDOWS FILE & OPTIONAL CLOUD SYNC
+    // 5. LOCAL STORAGE, PORTABLE WINDOWS FILE & LIVE NEAR-REALTIME SYNC
     // =========================================================================
     function setSyncBadge(dotColor, text, pulse = false) {
       const dot = document.getElementById('sync-dot');
@@ -2534,9 +2565,9 @@
       if (!navigator.onLine) {
         setSyncBadge('yellow', 'Оффлайн (очередь)');
       } else if (syncConfig.lastSyncedAt) {
-        setSyncBadge('blue', 'Синхр. ОК');
+        setSyncBadge('blue', 'Автосинк');
       } else {
-        setSyncBadge('yellow', 'Готов к синку');
+        setSyncBadge('yellow', 'Подключение...');
       }
     }
 
@@ -2626,84 +2657,172 @@
       }
     }
 
+    // Revision-tracked Live Sync Engine
+    let localRevision = 0;
+    let syncedRevision = 0;
     let syncDebounceTimer = null;
     let isSyncingNow = false;
-    let pendingSync = false;
-    let lastAutoPullTs = 0;
+    let lastSyncCompletedTs = 0;
+    let lastGistEtag = '';
+    let useGistEtag = true;
 
-    function persistState(isDataChange = true) {
+    function isCloudSyncReady() {
+      if (syncConfig.provider === 'gist') {
+        return Boolean((syncConfig.gistToken || '').trim());
+      }
+      if (syncConfig.provider === 'custom') {
+        return Boolean((syncConfig.customUrl || '').trim());
+      }
+      return false;
+    }
+
+    function applyBackgroundUiUpdate() {
+      renderHeaderStats();
+      renderCalendar();
+      if (!editingTaskId) {
+        renderDayPanel();
+      }
+      const habitsModalEl = document.getElementById('modal-habits');
+      if (habitsModalEl && !habitsModalEl.classList.contains('hidden') && !editingHabitId) {
+        renderHabitsModal();
+      }
+    }
+
+    function persistState(isDataChange = true, debounceMs = PUSH_DEBOUNCE_FAST_MS) {
       if (isDataChange) {
         state.isPristine = false;
         state.updatedAt = nowMs();
+        localRevision++;
       }
       persistLocalStores();
 
-      // Optional background cloud sync (only if configured and online)
-      if (isDataChange && syncConfig.provider !== 'none') {
-        pendingSync = true;
+      if (isDataChange && isCloudSyncReady()) {
         if (!navigator.onLine) {
-          setSyncBadge('yellow', 'Оффлайн (в очереди)');
+          setSyncBadge('yellow', 'Оффлайн (очередь)');
           return;
         }
         clearTimeout(syncDebounceTimer);
         syncDebounceTimer = setTimeout(() => {
-          runCloudSync(false);
-        }, 1200);
+          runCloudSync({ reason: 'push', manual: false });
+        }, debounceMs);
       }
     }
 
     function readSyncInputsToConfig() {
+      const prevToken = syncConfig.gistToken;
+      const prevId = syncConfig.gistId;
+      const prevProvider = syncConfig.provider;
+
       syncConfig.provider = syncProviderSelect.value;
       syncConfig.gistToken = document.getElementById('input-gist-token').value.trim();
       syncConfig.gistId = document.getElementById('input-gist-id').value.trim();
       syncConfig.customUrl = document.getElementById('input-custom-url').value.trim();
       syncConfig.customToken = document.getElementById('input-custom-token').value.trim();
       saveSyncConfig();
+
+      if (prevToken !== syncConfig.gistToken || prevId !== syncConfig.gistId || prevProvider !== syncConfig.provider) {
+        lastGistEtag = '';
+        useGistEtag = true;
+      }
     }
 
-    async function runCloudSync(manual = false) {
-      if (syncConfig.provider === 'none') {
-        if (manual) showToast('Сначала выберите режим синхронизации', 'yellow');
+    async function fetchGistConditional(gistId, baseHeaders, allowEtag = true) {
+      const url = `https://api.github.com/gists/${encodeURIComponent(gistId)}`;
+      if (allowEtag && useGistEtag && lastGistEtag) {
+        try {
+          return await fetch(url, {
+            headers: { ...baseHeaders, 'If-None-Match': lastGistEtag },
+            cache: 'no-store'
+          });
+        } catch (err) {
+          if (navigator.onLine) {
+            useGistEtag = false;
+            lastGistEtag = '';
+          } else {
+            throw err;
+          }
+        }
+      }
+      return await fetch(url, { headers: baseHeaders, cache: 'no-store' });
+    }
+
+    async function runCloudSync({ reason = 'poll', manual = false } = {}) {
+      if (!isCloudSyncReady()) {
+        if (manual) showToast('Сначала выберите режим и введите ключ', 'yellow');
         return;
       }
       if (!navigator.onLine) {
-        setSyncBadge('yellow', 'Нет сети (оффлайн)');
+        setSyncBadge('yellow', 'Оффлайн (очередь)');
         if (manual) showToast('Нет интернета — данные надёжно сохранены локально', 'yellow');
         return;
       }
       if (isSyncingNow) return;
 
+      const targetRevision = localRevision;
+      const hasLocalEdits = targetRevision > syncedRevision;
+      const effectiveMode = (manual || reason === 'push' || hasLocalEdits) ? 'merge' : 'poll';
+      const isQuietPoll = effectiveMode === 'poll' && !manual;
+
+      if (manual) {
+        lastGistEtag = '';
+      }
+
       isSyncingNow = true;
-      lastAutoPullTs = nowMs();
-      setSyncBadge('yellow', 'Синхронизация...', true);
+      if (!isQuietPoll) {
+        setSyncBadge('yellow', 'Синхр...', true);
+      }
+
+      let syncSucceeded = false;
 
       try {
+        let result = { updatedLocal: false, pushedRemote: false };
         if (syncConfig.provider === 'gist') {
-          await syncWithGitHubGist('merge');
+          result = await syncWithGitHubGist(effectiveMode);
         } else if (syncConfig.provider === 'custom') {
-          await syncWithCustomEndpoint('merge');
+          result = await syncWithCustomEndpoint(effectiveMode);
         }
 
-        syncConfig.lastSyncedAt = new Date().toISOString();
-        pendingSync = false;
-        saveSyncConfig();
-        updateSyncInfoUI();
-        setSyncBadge('blue', 'Синхр. ОК');
-        if (manual) showToast('Синхронизация завершена!', 'blue');
+        syncSucceeded = true;
+        if (hasLocalEdits || effectiveMode === 'merge') {
+          syncedRevision = Math.max(syncedRevision, targetRevision);
+        }
+
+        if (!isQuietPoll || result.updatedLocal || result.pushedRemote || !syncConfig.lastSyncedAt) {
+          syncConfig.lastSyncedAt = new Date().toISOString();
+          saveSyncConfig();
+          updateSyncInfoUI();
+        }
+
+        setSyncBadge('blue', 'Автосинк');
+        if (manual) {
+          showToast(
+            result.updatedLocal
+              ? 'Обновлено с другого устройства!'
+              : 'Синхронизация в порядке!',
+            'blue'
+          );
+        }
       } catch (err) {
         console.warn('Ошибка синхронизации (данные локально в безопасности):', err);
         setSyncBadge('red', 'Ошибка синка');
         if (manual) showToast(`Ошибка синка: ${err.message || 'проверьте настройки'}`, 'red');
       } finally {
         isSyncingNow = false;
+        lastSyncCompletedTs = nowMs();
+
+        // If user clicked something while a sync was in flight, push immediately!
+        if (syncSucceeded && localRevision > syncedRevision && navigator.onLine) {
+          setTimeout(() => {
+            runCloudSync({ reason: 'push', manual: false });
+          }, 220);
+        }
       }
     }
 
     async function runForceCloudSync(mode) {
-      // mode: 'push' | 'pull'
       readSyncInputsToConfig();
-      if (syncConfig.provider === 'none') {
-        showToast('Сначала выберите режим синхронизации', 'yellow');
+      if (!isCloudSyncReady()) {
+        showToast('Сначала настройте синхронизацию', 'yellow');
         return;
       }
       if (!navigator.onLine) {
@@ -2713,6 +2832,7 @@
       if (isSyncingNow) return;
 
       isSyncingNow = true;
+      lastGistEtag = '';
       setSyncBadge('yellow', mode === 'push' ? 'Отправка...' : 'Загрузка...', true);
 
       try {
@@ -2720,7 +2840,6 @@
           const ts = nowMs();
           state.isPristine = false;
           state.updatedAt = ts;
-          // Refresh timestamps on habits so remote devices treat this push as authoritative
           for (const h of state.habits) {
             h.isDefault = false;
             h.updatedAt = ts;
@@ -2740,15 +2859,15 @@
           await syncWithCustomEndpoint(mode);
         }
 
+        syncedRevision = localRevision;
         syncConfig.lastSyncedAt = new Date().toISOString();
-        pendingSync = false;
         saveSyncConfig();
         updateSyncInfoUI();
-        setSyncBadge('blue', 'Синхр. ОК');
+        setSyncBadge('blue', 'Автосинк');
         showToast(
           mode === 'push'
-            ? 'Облако перезаписано данными с этого устройства!'
-            : 'Точная копия загружена из облака!',
+            ? 'Облако заменено данными с этого устройства'
+            : 'Точная копия загружена из облака',
           'blue'
         );
       } catch (err) {
@@ -2757,10 +2876,11 @@
         showToast(`Ошибка: ${err.message || 'проверьте настройки'}`, 'red');
       } finally {
         isSyncingNow = false;
+        lastSyncCompletedTs = nowMs();
       }
     }
 
-    async function syncWithGitHubGist(mode = 'merge') {
+    async function syncWithGitHubGist(mode = 'poll') {
       const token = (syncConfig.gistToken || '').trim();
       if (!token) throw new Error('Не указан GitHub Token');
 
@@ -2775,44 +2895,44 @@
 
       if (mode === 'pull') {
         if (!gistId) throw new Error('Укажите ID Gist для загрузки');
-        const getResp = await fetch(`https://api.github.com/gists/${encodeURIComponent(gistId)}`, {
-          headers,
-          cache: 'no-store'
-        });
+        const getResp = await fetchGistConditional(gistId, headers, false);
         if (!getResp.ok) throw new Error(`GitHub GET ${getResp.status}`);
+        lastGistEtag = getResp.headers.get('etag') || '';
         const gistData = await getResp.json();
         const fileContent = gistData?.files?.[filename]?.content;
         if (!fileContent) throw new Error('Файл daymark-data.json не найден в Gist');
 
         const remoteState = normalizeStateObject(JSON.parse(fileContent));
-        state = {
-          ...remoteState,
-          theme: state.theme,
-          isPristine: false
-        };
+        state = { ...remoteState, theme: state.theme, isPristine: false };
         persistLocalStores();
-        renderAll();
-        return;
+        applyBackgroundUiUpdate();
+        return { updatedLocal: true, pushedRemote: false };
       }
 
-      if (gistId) {
-        if (mode === 'merge') {
-          const getResp = await fetch(`https://api.github.com/gists/${encodeURIComponent(gistId)}`, {
-            headers,
-            cache: 'no-store'
-          });
-          if (!getResp.ok) throw new Error(`GitHub GET ${getResp.status}`);
-          const gistData = await getResp.json();
-          const fileContent = gistData?.files?.[filename]?.content;
+      if (!gistId) {
+        const createResp = await fetch('https://api.github.com/gists', {
+          method: 'POST',
+          headers,
+          body: JSON.stringify({
+            description: 'DayMark Live Offline-First Sync',
+            public: false,
+            files: {
+              [filename]: { content: JSON.stringify(state, null, 2) }
+            }
+          })
+        });
+        if (!createResp.ok) throw new Error(`GitHub POST ${createResp.status}`);
+        lastGistEtag = createResp.headers.get('etag') || '';
+        const created = await createResp.json();
+        syncConfig.gistId = created.id;
+        saveSyncConfig();
+        const gistInput = document.getElementById('input-gist-id');
+        if (gistInput) gistInput.value = created.id;
+        return { updatedLocal: false, pushedRemote: true };
+      }
 
-          if (fileContent) {
-            const remoteState = JSON.parse(fileContent);
-            state = mergeStates(state, remoteState);
-            persistLocalStores();
-            renderAll();
-          }
-        }
-
+      // Direct force push
+      if (mode === 'push') {
         const patchResp = await fetch(`https://api.github.com/gists/${encodeURIComponent(gistId)}`, {
           method: 'PATCH',
           headers,
@@ -2823,28 +2943,70 @@
           })
         });
         if (!patchResp.ok) throw new Error(`GitHub PATCH ${patchResp.status}`);
+        lastGistEtag = patchResp.headers.get('etag') || '';
+        return { updatedLocal: false, pushedRemote: true };
+      }
+
+      // 'poll' or 'merge' — Conditional GET with ETag (304 Not Modified = 0 rate limit & 0 disk writes!)
+      const getResp = await fetchGistConditional(gistId, headers, true);
+      let updatedLocal = false;
+      let shouldPatch = false;
+
+      if (getResp.status === 304) {
+        if (mode === 'poll') {
+          return { updatedLocal: false, pushedRemote: false };
+        }
+        // In 'merge' mode with local edits, 304 means cloud hasn't changed -> safe to PATCH directly!
+        shouldPatch = true;
       } else {
-        const createResp = await fetch('https://api.github.com/gists', {
-          method: 'POST',
+        if (!getResp.ok) throw new Error(`GitHub GET ${getResp.status}`);
+        lastGistEtag = getResp.headers.get('etag') || '';
+        const gistData = await getResp.json();
+        const fileContent = gistData?.files?.[filename]?.content;
+
+        if (fileContent) {
+          const remoteState = JSON.parse(fileContent);
+          const prevLocalFp = getSyncDataFingerprint(state);
+          const prevRemoteFp = getSyncDataFingerprint(remoteState);
+          const merged = mergeStates(state, remoteState);
+          const mergedFp = getSyncDataFingerprint(merged);
+
+          if (mergedFp !== prevLocalFp) {
+            state = merged;
+            persistLocalStores();
+            applyBackgroundUiUpdate();
+            updatedLocal = true;
+          }
+
+          // Only PATCH if cloud needs our changes
+          if (mergedFp !== prevRemoteFp && !merged.isPristine) {
+            shouldPatch = true;
+          }
+        } else if (!state.isPristine) {
+          shouldPatch = true;
+        }
+      }
+
+      if (shouldPatch) {
+        const patchResp = await fetch(`https://api.github.com/gists/${encodeURIComponent(gistId)}`, {
+          method: 'PATCH',
           headers,
           body: JSON.stringify({
-            description: 'DayMark Offline-First Tracker Sync',
-            public: false,
             files: {
               [filename]: { content: JSON.stringify(state, null, 2) }
             }
           })
         });
-        if (!createResp.ok) throw new Error(`GitHub POST ${createResp.status}`);
-        const created = await createResp.json();
-        syncConfig.gistId = created.id;
-        saveSyncConfig();
-        const gistInput = document.getElementById('input-gist-id');
-        if (gistInput) gistInput.value = created.id;
+        if (!patchResp.ok) throw new Error(`GitHub PATCH ${patchResp.status}`);
+        // Clear/refresh ETag so next poll stays cleanly synchronized
+        lastGistEtag = patchResp.headers.get('etag') || '';
+        return { updatedLocal, pushedRemote: true };
       }
+
+      return { updatedLocal, pushedRemote: false };
     }
 
-    async function syncWithCustomEndpoint(mode = 'merge') {
+    async function syncWithCustomEndpoint(mode = 'poll') {
       const url = (syncConfig.customUrl || '').trim();
       if (!url) throw new Error('Не указан URL');
 
@@ -2853,37 +3015,88 @@
         headers['Authorization'] = `Bearer ${syncConfig.customToken.trim()}`;
       }
 
-      if (mode === 'pull' || mode === 'merge') {
+      let updatedLocal = false;
+      let shouldPut = mode === 'push';
+
+      if (mode !== 'push') {
         const getResp = await fetch(url, { method: 'GET', headers, cache: 'no-store' });
         if (getResp.ok) {
           const text = await getResp.text();
           if (text && text.trim().startsWith('{')) {
             const remoteState = JSON.parse(text);
-            state = mode === 'pull'
-              ? { ...normalizeStateObject(remoteState), theme: state.theme, isPristine: false }
-              : mergeStates(state, remoteState);
-            persistLocalStores();
-            renderAll();
+            if (mode === 'pull') {
+              state = { ...normalizeStateObject(remoteState), theme: state.theme, isPristine: false };
+              persistLocalStores();
+              applyBackgroundUiUpdate();
+              return { updatedLocal: true, pushedRemote: false };
+            }
+
+            const prevLocalFp = getSyncDataFingerprint(state);
+            const prevRemoteFp = getSyncDataFingerprint(remoteState);
+            const merged = mergeStates(state, remoteState);
+            const mergedFp = getSyncDataFingerprint(merged);
+
+            if (mergedFp !== prevLocalFp) {
+              state = merged;
+              persistLocalStores();
+              applyBackgroundUiUpdate();
+              updatedLocal = true;
+            }
+            if (mergedFp !== prevRemoteFp && !merged.isPristine) {
+              shouldPut = true;
+            }
+          } else if (mode === 'merge') {
+            shouldPut = true;
           }
         } else if (mode === 'pull' || getResp.status !== 404) {
           throw new Error(`HTTP GET ${getResp.status}`);
+        } else if (mode === 'merge') {
+          shouldPut = true;
         }
       }
 
-      if (mode === 'push' || mode === 'merge') {
+      if (shouldPut) {
         const putResp = await fetch(url, {
           method: 'PUT',
           headers,
           body: JSON.stringify(state)
         });
         if (!putResp.ok) throw new Error(`HTTP PUT ${putResp.status}`);
+        return { updatedLocal, pushedRemote: true };
+      }
+
+      return { updatedLocal, pushedRemote: false };
+    }
+
+    // Live Background Polling Loop (active ONLY while window/app is visible & online)
+    setInterval(() => {
+      if (!isCloudSyncReady() || !navigator.onLine) return;
+      if (document.visibilityState !== 'visible') return;
+      if (isSyncingNow) return;
+      if (localRevision > syncedRevision) {
+        runCloudSync({ reason: 'push', manual: false });
+        return;
+      }
+      if (nowMs() - lastSyncCompletedTs >= LIVE_POLL_INTERVAL_MS - 400) {
+        runCloudSync({ reason: 'poll', manual: false });
+      }
+    }, LIVE_POLL_INTERVAL_MS);
+
+    function triggerInstantResumeSync() {
+      if (!isCloudSyncReady() || !navigator.onLine || isSyncingNow) return;
+      if (localRevision > syncedRevision) {
+        runCloudSync({ reason: 'push', manual: false });
+      } else if (nowMs() - lastSyncCompletedTs >= 1500) {
+        runCloudSync({ reason: 'poll', manual: false });
       }
     }
 
+    window.addEventListener('focus', triggerInstantResumeSync);
+
     window.addEventListener('online', () => {
-      if (syncConfig.provider !== 'none') {
-        showToast('Интернет появился — синхронизирую...', 'blue');
-        runCloudSync(false);
+      if (isCloudSyncReady()) {
+        showToast('Сеть восстановлена — синхронизирую...', 'blue');
+        runCloudSync({ reason: localRevision > syncedRevision ? 'push' : 'poll', manual: false });
       } else {
         updateDefaultStatusBadge();
       }
@@ -2891,8 +3104,8 @@
 
     window.addEventListener('offline', () => {
       updateDefaultStatusBadge();
-      if (syncConfig.provider !== 'none') {
-        showToast('Оффлайн-режим: все правки сохраняются локально', 'yellow');
+      if (isCloudSyncReady()) {
+        showToast('Оффлайн-режим: правки сохраняются локально', 'yellow');
       }
     });
 
@@ -2909,7 +3122,7 @@
 
       if (tauriInvoke) {
         if (storageDesc) {
-          storageDesc.innerHTML = '<strong>Портативное сохранение на Windows:</strong> вся история лежит в одном компактном файле рядом с <code>DayMark.exe</code>. Запись идёт только в момент клика или сохранения заметки.';
+          storageDesc.innerHTML = '<strong>Портативное сохранение на Windows:</strong> вся история лежит в одном компактном файле рядом с <code>DayMark.exe</code>. Запись идёт только при реальных изменениях.';
         }
         if (fileLinkStatus) {
           fileLinkStatus.textContent = 'Файл с твоей историей на диске:';
@@ -2921,7 +3134,7 @@
         if (openFolderBtn) openFolderBtn.classList.remove('hidden');
         if (fsControls) fsControls.classList.add('hidden');
         if (statusEl) {
-          statusEl.textContent = 'Среда: Портативное приложение Windows 11 (100% оффлайн)';
+          statusEl.textContent = 'Среда: Портативное приложение Windows 11 (100% оффлайн + автосинк)';
         }
         return;
       }
@@ -2943,8 +3156,8 @@
       const isStandaloneIos = window.navigator.standalone === true || window.matchMedia('(display-mode: standalone)').matches;
       if (statusEl) {
         statusEl.textContent = isStandaloneIos
-          ? 'Среда: Установленное веб-приложение (iPhone / оффлайн готов)'
-          : 'Среда: Автономная веб-версия (готова к Windows, iPhone и Telegram)';
+          ? 'Среда: Приложение на экране «Домой» (iPhone / оффлайн + автосинк)'
+          : 'Среда: Автономная веб-версия (Windows / iPhone / Telegram)';
       }
     }
 
@@ -2987,12 +3200,7 @@
     document.addEventListener('visibilitychange', () => {
       if (document.visibilityState === 'visible') {
         checkMidnightRollover();
-        if (syncConfig.provider !== 'none' && navigator.onLine) {
-          const elapsed = nowMs() - lastAutoPullTs;
-          if (pendingSync || elapsed > 15000) {
-            runCloudSync(false);
-          }
-        }
+        triggerInstantResumeSync();
       }
     });
 
@@ -3629,8 +3837,8 @@
       renderDayPanel();
     }
 
-    function saveAndRender() {
-      persistState(true);
+    function saveAndRender(debounceMs = PUSH_DEBOUNCE_FAST_MS) {
+      persistState(true, debounceMs);
       renderAll();
     }
 
@@ -3673,7 +3881,6 @@
       if (!Array.isArray(tpl.titleHistory)) {
         tpl.titleHistory = [{ date: tpl.createdAt, title: newTitle, time: newTime, updatedAt: ts, isDefault: false }];
       } else {
-        // Remove any placeholder default entries on today before saving the real edit
         const existingTodayIdx = tpl.titleHistory.findIndex(e => e.date === today);
         if (existingTodayIdx >= 0) {
           tpl.titleHistory[existingTodayIdx] = { date: today, title: newTitle, time: newTime, updatedAt: ts, isDefault: false };
@@ -3682,7 +3889,6 @@
         }
       }
 
-      // If already checked TODAY, update today's snapshot label too (past days stay untouched!)
       const todaySnap = state.days[today]?.dailySnapshots?.[habitId];
       if (todaySnap) {
         todaySnap.title = newTitle;
@@ -3899,7 +4105,8 @@
 
       clearTimeout(noteSaveTimer);
       noteSaveTimer = setTimeout(() => {
-        persistState(true);
+        noteSaveTimer = null;
+        persistState(true, PUSH_DEBOUNCE_NOTE_MS);
         if (noteSaveStatus) {
           noteSaveStatus.classList.add('visible');
           clearTimeout(noteStatusFadeTimer);
@@ -3997,9 +4204,9 @@
         infoEl.textContent = 'Синхронизация выключена — программа работает 100% локально.';
       } else if (syncConfig.lastSyncedAt) {
         const dt = new Date(syncConfig.lastSyncedAt);
-        infoEl.textContent = `Последняя синхронизация: ${dt.toLocaleString('ru-RU')}`;
+        infoEl.textContent = `Автосинк активен (каждые ~4 сек) • обновлено: ${dt.toLocaleTimeString('ru-RU')}`;
       } else {
-        infoEl.textContent = 'Настройки сохранены — нажмите «Синхронизировать».';
+        infoEl.textContent = 'Настройки сохранены — автосинк запускается...';
       }
     }
 
@@ -4028,7 +4235,7 @@
     }
 
     document.getElementById('btn-backup').addEventListener('click', () => openBackupModal('local'));
-    document.getElementById('btn-sync-status').addEventListener('click', () => openBackupModal('local'));
+    document.getElementById('btn-sync-status').addEventListener('click', () => openBackupModal(isCloudSyncReady() ? 'cloud' : 'local'));
     document.getElementById('close-modal-backup').addEventListener('click', closeBackupModal);
     modalBackup.addEventListener('click', (e) => {
       if (e.target === modalBackup) closeBackupModal();
@@ -4092,17 +4299,21 @@
       }
     });
 
-    // Save, Sync & Force Sync Config
+    // Save & Live Sync Triggers
     document.getElementById('btn-save-sync-config').addEventListener('click', () => {
       readSyncInputsToConfig();
       updateSyncInfoUI();
       updateDefaultStatusBadge();
-      showToast('Настройки синхронизации сохранены', 'blue');
+      if (isCloudSyncReady()) {
+        runCloudSync({ reason: 'merge', manual: true });
+      } else {
+        showToast('Синхронизация выключена', 'blue');
+      }
     });
 
     document.getElementById('btn-sync-now').addEventListener('click', () => {
       readSyncInputsToConfig();
-      runCloudSync(true);
+      runCloudSync({ reason: 'merge', manual: true });
     });
 
     document.getElementById('btn-sync-push-force').addEventListener('click', () => {
@@ -4175,8 +4386,8 @@
       updateDefaultStatusBadge();
       renderAll();
 
-      if (syncConfig.provider !== 'none' && navigator.onLine) {
-        runCloudSync(false);
+      if (isCloudSyncReady() && navigator.onLine) {
+        runCloudSync({ reason: 'poll', manual: false });
       }
     }
 
