@@ -1381,6 +1381,20 @@
       gap: 8px;
     }
 
+    .force-sync-box {
+      padding-top: 10px;
+      border-top: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+    }
+
+    .force-sync-hint {
+      font-size: 11px;
+      color: var(--text-muted);
+      line-height: 1.4;
+    }
+
     .file-drop-btn {
       width: 100%;
       display: inline-flex;
@@ -1888,6 +1902,14 @@
             <button id="btn-save-sync-config" type="button" class="btn-blue">Сохранить настройки</button>
             <button id="btn-sync-now" type="button" class="btn-secondary">Синхронизировать</button>
           </div>
+
+          <div class="force-sync-box">
+            <div class="force-sync-hint">Если нужно разово выровнять устройства без слияния (например, отправить эталон с ПК и забрать на iPhone):</div>
+            <div class="btn-row-2">
+              <button id="btn-sync-push-force" type="button" class="btn-secondary btn-sm" title="Перезаписать облако точными данными с этого устройства">Отправить с этого устр.</button>
+              <button id="btn-sync-pull-force" type="button" class="btn-secondary btn-sm" title="Заменить данные на этом устройстве точной копией из облака">Загрузить из облака</button>
+            </div>
+          </div>
         </div>
       </div>
     </div>
@@ -1935,6 +1957,12 @@
       'четверг', 'пятница', 'суббота'
     ];
 
+    const DEFAULT_HABIT_TITLES = new Set([
+      'Тренировка / разминка',
+      'Главная цель дня',
+      'Режим сна и воды'
+    ]);
+
     function nowMs() {
       return Date.now();
     }
@@ -1978,6 +2006,10 @@
       if (typeof val !== 'string') return null;
       const trimmed = val.trim();
       return /^\d{2}:\d{2}$/.test(trimmed) ? trimmed : null;
+    }
+
+    function safeTimestamp(val, fallback = 1) {
+      return (typeof val === 'number' && Number.isFinite(val) && val >= 0) ? val : fallback;
     }
 
     function renderTimeBadgeHtml(time) {
@@ -2079,7 +2111,7 @@
       clearTimeout(toastTimer);
       toastTimer = setTimeout(() => {
         toast.classList.remove('show');
-      }, 2500);
+      }, 2600);
     }
 
     // =========================================================================
@@ -2158,13 +2190,14 @@
     }
 
     // =========================================================================
-    // 3. STATE MODEL WITH TIMESTAMPS (Offline-First Merge Ready)
+    // 3. STATE MODEL WITH PRISTINE TRACKING & TIMESTAMPS (Offline-First Merge)
     // =========================================================================
     let todayKey = getTodayKey();
     let todayDate = parseDateKey(todayKey);
 
     function createInitialHabits(startDateKey) {
-      const ts = nowMs();
+      // updatedAt: 0 + isDefault: true guarantees untouched defaults on a fresh device
+      // NEVER overwrite real user-configured habits during first sync!
       return [
         {
           id: 'h_default_1',
@@ -2172,8 +2205,9 @@
           time: null,
           createdAt: startDateKey,
           deletedAt: null,
-          updatedAt: ts,
-          titleHistory: [{ date: startDateKey, title: 'Тренировка / разминка', time: null, updatedAt: ts }]
+          updatedAt: 0,
+          isDefault: true,
+          titleHistory: [{ date: startDateKey, title: 'Тренировка / разминка', time: null, updatedAt: 0, isDefault: true }]
         },
         {
           id: 'h_default_2',
@@ -2181,8 +2215,9 @@
           time: null,
           createdAt: startDateKey,
           deletedAt: null,
-          updatedAt: ts,
-          titleHistory: [{ date: startDateKey, title: 'Главная цель дня', time: null, updatedAt: ts }]
+          updatedAt: 0,
+          isDefault: true,
+          titleHistory: [{ date: startDateKey, title: 'Главная цель дня', time: null, updatedAt: 0, isDefault: true }]
         },
         {
           id: 'h_default_3',
@@ -2190,15 +2225,17 @@
           time: null,
           createdAt: startDateKey,
           deletedAt: null,
-          updatedAt: ts,
-          titleHistory: [{ date: startDateKey, title: 'Режим сна и воды', time: null, updatedAt: ts }]
+          updatedAt: 0,
+          isDefault: true,
+          titleHistory: [{ date: startDateKey, title: 'Режим сна и воды', time: null, updatedAt: 0, isDefault: true }]
         }
       ];
     }
 
     let state = {
-      schemaVersion: 3,
-      updatedAt: nowMs(),
+      schemaVersion: 4,
+      isPristine: true,
+      updatedAt: 0,
       habits: createInitialHabits(todayKey),
       days: {},
       theme: 'dark'
@@ -2222,9 +2259,20 @@
     // Optional Browser File System Access handle
     let linkedFileHandle = null;
 
+    function isUntouchedDefaultHabit(h) {
+      if (!h) return false;
+      if (h.isDefault === true) return true;
+      return (
+        String(h.id || '').startsWith('h_default_') &&
+        h.updatedAt === 0 &&
+        !h.deletedAt &&
+        DEFAULT_HABIT_TITLES.has(h.title)
+      );
+    }
+
     function normalizeStateObject(raw) {
       const fallbackDate = getTodayKey();
-      const baseTs = Number(raw?.updatedAt) || 0;
+      const baseTs = safeTimestamp(raw?.updatedAt, 0);
       const rawHabits = Array.isArray(raw?.habits) ? raw.habits : createInitialHabits(fallbackDate);
 
       const habits = rawHabits
@@ -2237,7 +2285,8 @@
             ? h.deletedAt
             : null;
           const time = normalizeTime(h.time);
-          const updatedAt = Number(h.updatedAt) || baseTs || 1;
+          const updatedAt = safeTimestamp(h.updatedAt, baseTs || 1);
+          const isDefault = Boolean(h.isDefault);
           const history = Array.isArray(h.titleHistory) && h.titleHistory.length > 0
             ? h.titleHistory
                 .filter(e => e && typeof e.date === 'string' && typeof e.title === 'string')
@@ -2245,9 +2294,10 @@
                   date: e.date,
                   title: e.title,
                   time: normalizeTime(e.time),
-                  updatedAt: Number(e.updatedAt) || updatedAt
+                  updatedAt: safeTimestamp(e.updatedAt, updatedAt),
+                  isDefault: Boolean(e.isDefault || isDefault)
                 }))
-            : [{ date: createdAt, title: h.title, time, updatedAt }];
+            : [{ date: createdAt, title: h.title, time, updatedAt, isDefault }];
 
           return {
             id: String(h.id),
@@ -2256,6 +2306,7 @@
             createdAt,
             deletedAt,
             updatedAt,
+            isDefault,
             titleHistory: history
           };
         });
@@ -2274,7 +2325,7 @@
                 title: String(snap.title || ''),
                 time: normalizeTime(snap.time),
                 done: Boolean(snap.done),
-                updatedAt: Number(snap.updatedAt) || baseTs || 1
+                updatedAt: safeTimestamp(snap.updatedAt, baseTs || 1)
               };
             }
           }
@@ -2289,7 +2340,7 @@
                   icon: normalizeTaskIcon(t.icon),
                   done: Boolean(t.done),
                   deleted: Boolean(t.deleted),
-                  updatedAt: Number(t.updatedAt) || baseTs || 1
+                  updatedAt: safeTimestamp(t.updatedAt, baseTs || 1)
                 }))
             : [];
 
@@ -2297,14 +2348,23 @@
             dailySnapshots: snapshots,
             tasks,
             note: typeof dayVal.note === 'string' ? dayVal.note : '',
-            noteUpdatedAt: Number(dayVal.noteUpdatedAt) || (dayVal.note ? baseTs || 1 : 0)
+            noteUpdatedAt: safeTimestamp(dayVal.noteUpdatedAt, dayVal.note ? (baseTs || 1) : 0)
           };
         }
       }
 
+      const hasAnyDayData = Object.values(days).some(d =>
+        Object.keys(d.dailySnapshots).length > 0 ||
+        d.tasks.length > 0 ||
+        d.note.trim().length > 0
+      );
+      const allHabitsPristineDefaults = habits.length > 0 && habits.every(isUntouchedDefaultHabit);
+      const isPristine = Boolean(raw?.isPristine) && !hasAnyDayData && allHabitsPristineDefaults;
+
       return {
-        schemaVersion: 3,
-        updatedAt: baseTs || nowMs(),
+        schemaVersion: 4,
+        isPristine,
+        updatedAt: baseTs,
         habits,
         days,
         theme: raw?.theme === 'light' ? 'light' : 'dark'
@@ -2334,30 +2394,70 @@
       const local = normalizeStateObject(localRaw);
       const remote = normalizeStateObject(remoteRaw);
 
+      // Fresh untouched device cleanly adopts real data from the cloud
+      if (local.isPristine && !remote.isPristine) {
+        return {
+          ...remote,
+          theme: local.theme,
+          isPristine: false
+        };
+      }
+      if (remote.isPristine && !local.isPristine) {
+        return {
+          ...local,
+          isPristine: false
+        };
+      }
+
       const habitMap = new Map();
       for (const h of local.habits) habitMap.set(h.id, h);
+
       for (const rh of remote.habits) {
         const lh = habitMap.get(rh.id);
         if (!lh) {
           habitMap.set(rh.id, rh);
-        } else {
-          const histMap = new Map();
-          for (const e of lh.titleHistory) histMap.set(e.date, e);
-          for (const re of rh.titleHistory) {
-            const le = histMap.get(re.date);
-            if (!le || (re.updatedAt || 0) >= (le.updatedAt || 0)) {
-              histMap.set(re.date, re);
-            }
-          }
-          const mergedHistory = Array.from(histMap.values()).sort((a, b) => a.date.localeCompare(b.date));
-          const winner = (rh.updatedAt || 0) > (lh.updatedAt || 0) ? rh : lh;
-          habitMap.set(rh.id, {
-            ...winner,
-            createdAt: lh.createdAt <= rh.createdAt ? lh.createdAt : rh.createdAt,
-            titleHistory: mergedHistory,
-            updatedAt: Math.max(lh.updatedAt || 0, rh.updatedAt || 0)
-          });
+          continue;
         }
+
+        const lIsDef = isUntouchedDefaultHabit(lh);
+        const rIsDef = isUntouchedDefaultHabit(rh);
+
+        // Untouched default habit NEVER overrides a customized/deleted habit
+        if (lIsDef && !rIsDef) {
+          habitMap.set(rh.id, rh);
+          continue;
+        }
+        if (rIsDef && !lIsDef) {
+          habitMap.set(rh.id, lh);
+          continue;
+        }
+
+        const histMap = new Map();
+        const combinedRawHist = [...lh.titleHistory, ...rh.titleHistory];
+        const hasRealHistEntry = combinedRawHist.some(e => !e.isDefault && (e.updatedAt || 0) > 0);
+
+        for (const e of lh.titleHistory) {
+          if (hasRealHistEntry && (e.isDefault || (e.updatedAt || 0) === 0)) continue;
+          histMap.set(e.date, e);
+        }
+        for (const re of rh.titleHistory) {
+          if (hasRealHistEntry && (re.isDefault || (re.updatedAt || 0) === 0)) continue;
+          const le = histMap.get(re.date);
+          if (!le || (re.updatedAt || 0) >= (le.updatedAt || 0)) {
+            histMap.set(re.date, re);
+          }
+        }
+
+        const mergedHistory = Array.from(histMap.values()).sort((a, b) => a.date.localeCompare(b.date));
+        const winner = (rh.updatedAt || 0) >= (lh.updatedAt || 0) ? rh : lh;
+
+        habitMap.set(rh.id, {
+          ...winner,
+          isDefault: Boolean(lIsDef && rIsDef),
+          createdAt: lh.createdAt <= rh.createdAt ? lh.createdAt : rh.createdAt,
+          titleHistory: mergedHistory.length > 0 ? mergedHistory : winner.titleHistory,
+          updatedAt: Math.max(lh.updatedAt || 0, rh.updatedAt || 0)
+        });
       }
 
       const allDates = new Set([...Object.keys(local.days), ...Object.keys(remote.days)]);
@@ -2400,7 +2500,8 @@
       }
 
       return {
-        schemaVersion: 3,
+        schemaVersion: 4,
+        isPristine: Boolean(local.isPristine && remote.isPristine),
         updatedAt: Math.max(local.updatedAt || 0, remote.updatedAt || 0, nowMs()),
         habits: Array.from(habitMap.values()),
         days: mergedDays,
@@ -2528,13 +2629,17 @@
     let syncDebounceTimer = null;
     let isSyncingNow = false;
     let pendingSync = false;
+    let lastAutoPullTs = 0;
 
-    function persistState() {
-      state.updatedAt = nowMs();
+    function persistState(isDataChange = true) {
+      if (isDataChange) {
+        state.isPristine = false;
+        state.updatedAt = nowMs();
+      }
       persistLocalStores();
 
       // Optional background cloud sync (only if configured and online)
-      if (syncConfig.provider !== 'none') {
+      if (isDataChange && syncConfig.provider !== 'none') {
         pendingSync = true;
         if (!navigator.onLine) {
           setSyncBadge('yellow', 'Оффлайн (в очереди)');
@@ -2543,8 +2648,17 @@
         clearTimeout(syncDebounceTimer);
         syncDebounceTimer = setTimeout(() => {
           runCloudSync(false);
-        }, 1400);
+        }, 1200);
       }
+    }
+
+    function readSyncInputsToConfig() {
+      syncConfig.provider = syncProviderSelect.value;
+      syncConfig.gistToken = document.getElementById('input-gist-token').value.trim();
+      syncConfig.gistId = document.getElementById('input-gist-id').value.trim();
+      syncConfig.customUrl = document.getElementById('input-custom-url').value.trim();
+      syncConfig.customToken = document.getElementById('input-custom-token').value.trim();
+      saveSyncConfig();
     }
 
     async function runCloudSync(manual = false) {
@@ -2560,13 +2674,14 @@
       if (isSyncingNow) return;
 
       isSyncingNow = true;
+      lastAutoPullTs = nowMs();
       setSyncBadge('yellow', 'Синхронизация...', true);
 
       try {
         if (syncConfig.provider === 'gist') {
-          await syncWithGitHubGist();
+          await syncWithGitHubGist('merge');
         } else if (syncConfig.provider === 'custom') {
-          await syncWithCustomEndpoint();
+          await syncWithCustomEndpoint('merge');
         }
 
         syncConfig.lastSyncedAt = new Date().toISOString();
@@ -2584,7 +2699,68 @@
       }
     }
 
-    async function syncWithGitHubGist() {
+    async function runForceCloudSync(mode) {
+      // mode: 'push' | 'pull'
+      readSyncInputsToConfig();
+      if (syncConfig.provider === 'none') {
+        showToast('Сначала выберите режим синхронизации', 'yellow');
+        return;
+      }
+      if (!navigator.onLine) {
+        showToast('Нет подключения к интернету', 'yellow');
+        return;
+      }
+      if (isSyncingNow) return;
+
+      isSyncingNow = true;
+      setSyncBadge('yellow', mode === 'push' ? 'Отправка...' : 'Загрузка...', true);
+
+      try {
+        if (mode === 'push') {
+          const ts = nowMs();
+          state.isPristine = false;
+          state.updatedAt = ts;
+          // Refresh timestamps on habits so remote devices treat this push as authoritative
+          for (const h of state.habits) {
+            h.isDefault = false;
+            h.updatedAt = ts;
+            if (Array.isArray(h.titleHistory)) {
+              for (const entry of h.titleHistory) {
+                entry.isDefault = false;
+                entry.updatedAt = ts;
+              }
+            }
+          }
+          persistLocalStores();
+        }
+
+        if (syncConfig.provider === 'gist') {
+          await syncWithGitHubGist(mode);
+        } else if (syncConfig.provider === 'custom') {
+          await syncWithCustomEndpoint(mode);
+        }
+
+        syncConfig.lastSyncedAt = new Date().toISOString();
+        pendingSync = false;
+        saveSyncConfig();
+        updateSyncInfoUI();
+        setSyncBadge('blue', 'Синхр. ОК');
+        showToast(
+          mode === 'push'
+            ? 'Облако перезаписано данными с этого устройства!'
+            : 'Точная копия загружена из облака!',
+          'blue'
+        );
+      } catch (err) {
+        console.warn('Ошибка принудительной синхронизации:', err);
+        setSyncBadge('red', 'Ошибка синка');
+        showToast(`Ошибка: ${err.message || 'проверьте настройки'}`, 'red');
+      } finally {
+        isSyncingNow = false;
+      }
+    }
+
+    async function syncWithGitHubGist(mode = 'merge') {
       const token = (syncConfig.gistToken || '').trim();
       if (!token) throw new Error('Не указан GitHub Token');
 
@@ -2595,19 +2771,46 @@
       };
 
       const filename = 'daymark-data.json';
+      const gistId = (syncConfig.gistId || '').trim();
 
-      if (syncConfig.gistId && syncConfig.gistId.trim()) {
-        const gistId = syncConfig.gistId.trim();
-        const getResp = await fetch(`https://api.github.com/gists/${encodeURIComponent(gistId)}`, { headers });
+      if (mode === 'pull') {
+        if (!gistId) throw new Error('Укажите ID Gist для загрузки');
+        const getResp = await fetch(`https://api.github.com/gists/${encodeURIComponent(gistId)}`, {
+          headers,
+          cache: 'no-store'
+        });
         if (!getResp.ok) throw new Error(`GitHub GET ${getResp.status}`);
         const gistData = await getResp.json();
         const fileContent = gistData?.files?.[filename]?.content;
+        if (!fileContent) throw new Error('Файл daymark-data.json не найден в Gist');
 
-        if (fileContent) {
-          const remoteState = JSON.parse(fileContent);
-          state = mergeStates(state, remoteState);
-          persistLocalStores();
-          renderAll();
+        const remoteState = normalizeStateObject(JSON.parse(fileContent));
+        state = {
+          ...remoteState,
+          theme: state.theme,
+          isPristine: false
+        };
+        persistLocalStores();
+        renderAll();
+        return;
+      }
+
+      if (gistId) {
+        if (mode === 'merge') {
+          const getResp = await fetch(`https://api.github.com/gists/${encodeURIComponent(gistId)}`, {
+            headers,
+            cache: 'no-store'
+          });
+          if (!getResp.ok) throw new Error(`GitHub GET ${getResp.status}`);
+          const gistData = await getResp.json();
+          const fileContent = gistData?.files?.[filename]?.content;
+
+          if (fileContent) {
+            const remoteState = JSON.parse(fileContent);
+            state = mergeStates(state, remoteState);
+            persistLocalStores();
+            renderAll();
+          }
         }
 
         const patchResp = await fetch(`https://api.github.com/gists/${encodeURIComponent(gistId)}`, {
@@ -2641,7 +2844,7 @@
       }
     }
 
-    async function syncWithCustomEndpoint() {
+    async function syncWithCustomEndpoint(mode = 'merge') {
       const url = (syncConfig.customUrl || '').trim();
       if (!url) throw new Error('Не указан URL');
 
@@ -2650,25 +2853,31 @@
         headers['Authorization'] = `Bearer ${syncConfig.customToken.trim()}`;
       }
 
-      const getResp = await fetch(url, { method: 'GET', headers });
-      if (getResp.ok) {
-        const text = await getResp.text();
-        if (text && text.trim().startsWith('{')) {
-          const remoteState = JSON.parse(text);
-          state = mergeStates(state, remoteState);
-          persistLocalStores();
-          renderAll();
+      if (mode === 'pull' || mode === 'merge') {
+        const getResp = await fetch(url, { method: 'GET', headers, cache: 'no-store' });
+        if (getResp.ok) {
+          const text = await getResp.text();
+          if (text && text.trim().startsWith('{')) {
+            const remoteState = JSON.parse(text);
+            state = mode === 'pull'
+              ? { ...normalizeStateObject(remoteState), theme: state.theme, isPristine: false }
+              : mergeStates(state, remoteState);
+            persistLocalStores();
+            renderAll();
+          }
+        } else if (mode === 'pull' || getResp.status !== 404) {
+          throw new Error(`HTTP GET ${getResp.status}`);
         }
-      } else if (getResp.status !== 404) {
-        throw new Error(`HTTP GET ${getResp.status}`);
       }
 
-      const putResp = await fetch(url, {
-        method: 'PUT',
-        headers,
-        body: JSON.stringify(state)
-      });
-      if (!putResp.ok) throw new Error(`HTTP PUT ${putResp.status}`);
+      if (mode === 'push' || mode === 'merge') {
+        const putResp = await fetch(url, {
+          method: 'PUT',
+          headers,
+          body: JSON.stringify(state)
+        });
+        if (!putResp.ok) throw new Error(`HTTP PUT ${putResp.status}`);
+      }
     }
 
     window.addEventListener('online', () => {
@@ -2778,8 +2987,11 @@
     document.addEventListener('visibilitychange', () => {
       if (document.visibilityState === 'visible') {
         checkMidnightRollover();
-        if (syncConfig.provider !== 'none' && navigator.onLine && pendingSync) {
-          runCloudSync(false);
+        if (syncConfig.provider !== 'none' && navigator.onLine) {
+          const elapsed = nowMs() - lastAutoPullTs;
+          if (pendingSync || elapsed > 15000) {
+            runCloudSync(false);
+          }
         }
       }
     });
@@ -3418,7 +3630,7 @@
     }
 
     function saveAndRender() {
-      persistState();
+      persistState(true);
       renderAll();
     }
 
@@ -3456,16 +3668,26 @@
       tpl.title = newTitle;
       tpl.time = newTime;
       tpl.updatedAt = ts;
+      tpl.isDefault = false;
 
       if (!Array.isArray(tpl.titleHistory)) {
-        tpl.titleHistory = [{ date: tpl.createdAt, title: newTitle, time: newTime, updatedAt: ts }];
+        tpl.titleHistory = [{ date: tpl.createdAt, title: newTitle, time: newTime, updatedAt: ts, isDefault: false }];
       } else {
+        // Remove any placeholder default entries on today before saving the real edit
         const existingTodayIdx = tpl.titleHistory.findIndex(e => e.date === today);
         if (existingTodayIdx >= 0) {
-          tpl.titleHistory[existingTodayIdx] = { date: today, title: newTitle, time: newTime, updatedAt: ts };
+          tpl.titleHistory[existingTodayIdx] = { date: today, title: newTitle, time: newTime, updatedAt: ts, isDefault: false };
         } else {
-          tpl.titleHistory.push({ date: today, title: newTitle, time: newTime, updatedAt: ts });
+          tpl.titleHistory.push({ date: today, title: newTitle, time: newTime, updatedAt: ts, isDefault: false });
         }
+      }
+
+      // If already checked TODAY, update today's snapshot label too (past days stay untouched!)
+      const todaySnap = state.days[today]?.dailySnapshots?.[habitId];
+      if (todaySnap) {
+        todaySnap.title = newTitle;
+        todaySnap.time = newTime;
+        todaySnap.updatedAt = ts;
       }
     }
 
@@ -3474,6 +3696,7 @@
       if (!tpl) return;
       tpl.deletedAt = getTodayKey();
       tpl.updatedAt = nowMs();
+      tpl.isDefault = false;
     }
 
     function addOneOffTask(dateKey, title, time, icon = null) {
@@ -3527,7 +3750,7 @@
     document.getElementById('btn-theme').addEventListener('click', () => {
       state.theme = state.theme === 'dark' ? 'light' : 'dark';
       applyTheme(state.theme);
-      persistState();
+      persistState(false);
     });
 
     document.getElementById('btn-prev-month').addEventListener('click', () => {
@@ -3676,7 +3899,7 @@
 
       clearTimeout(noteSaveTimer);
       noteSaveTimer = setTimeout(() => {
-        persistState();
+        persistState(true);
         if (noteSaveStatus) {
           noteSaveStatus.classList.add('visible');
           clearTimeout(noteStatusFadeTimer);
@@ -3727,7 +3950,8 @@
         createdAt: today,
         deletedAt: null,
         updatedAt: ts,
-        titleHistory: [{ date: today, title, time, updatedAt: ts }]
+        isDefault: false,
+        titleHistory: [{ date: today, title, time, updatedAt: ts, isDefault: false }]
       });
 
       input.value = '';
@@ -3852,6 +4076,7 @@
         if (Array.isArray(parsed.habits) && parsed.days && typeof parsed.days === 'object') {
           linkedFileHandle = handle;
           state = normalizeStateObject(parsed);
+          state.isPristine = false;
           applyTheme(state.theme);
           saveAndRender();
           fileLinkStatus.textContent = `Привязан файл: ${handle.name} (автосохранение активно)`;
@@ -3867,27 +4092,25 @@
       }
     });
 
-    // Save & Test Sync Config
+    // Save, Sync & Force Sync Config
     document.getElementById('btn-save-sync-config').addEventListener('click', () => {
-      syncConfig.provider = syncProviderSelect.value;
-      syncConfig.gistToken = document.getElementById('input-gist-token').value.trim();
-      syncConfig.gistId = document.getElementById('input-gist-id').value.trim();
-      syncConfig.customUrl = document.getElementById('input-custom-url').value.trim();
-      syncConfig.customToken = document.getElementById('input-custom-token').value.trim();
-      saveSyncConfig();
+      readSyncInputsToConfig();
       updateSyncInfoUI();
       updateDefaultStatusBadge();
       showToast('Настройки синхронизации сохранены', 'blue');
     });
 
     document.getElementById('btn-sync-now').addEventListener('click', () => {
-      syncConfig.provider = syncProviderSelect.value;
-      syncConfig.gistToken = document.getElementById('input-gist-token').value.trim();
-      syncConfig.gistId = document.getElementById('input-gist-id').value.trim();
-      syncConfig.customUrl = document.getElementById('input-custom-url').value.trim();
-      syncConfig.customToken = document.getElementById('input-custom-token').value.trim();
-      saveSyncConfig();
+      readSyncInputsToConfig();
       runCloudSync(true);
+    });
+
+    document.getElementById('btn-sync-push-force').addEventListener('click', () => {
+      runForceCloudSync('push');
+    });
+
+    document.getElementById('btn-sync-pull-force').addEventListener('click', () => {
+      runForceCloudSync('pull');
     });
 
     // Standard Backup Export / Import
@@ -3915,6 +4138,7 @@
           const parsed = JSON.parse(ev.target.result);
           if (Array.isArray(parsed.habits) && parsed.days && typeof parsed.days === 'object') {
             state = normalizeStateObject(parsed);
+            state.isPristine = false;
             applyTheme(state.theme);
             saveAndRender();
             closeBackupModal();
